@@ -6,6 +6,7 @@
 #include "arg_parse.h"
 
 #include "check_scenario.h"
+#include "chess_core/chess_core.h"
 #include "generate_scenario.h"
 #include "search_scenario.h"
 
@@ -28,6 +29,9 @@ auto main(int argc, const char *argv[]) -> int {
             std::cout << "Don't know what to do!\n";
         }
     } catch (const ArgError &e) {
+        std::cerr << e.what() << '\n';
+        return 1;
+    } catch (const chess_core::ChessException &e) {
         std::cerr << e.what() << '\n';
         return 1;
     }

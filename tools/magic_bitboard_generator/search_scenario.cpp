@@ -13,6 +13,8 @@
 
 namespace magic_bitboard_generator::search_scenario {
 
+namespace {
+
 auto write_database(const Database &db, const std::filesystem::path &database_path) -> void {
     DatabaseWriter{database_path}.write(db);
 }
@@ -49,6 +51,8 @@ auto print_search_status(Database &database, const Args &args, const std::string
         std::cout << std::format("  Collision at index: {}\n", stats.collision_index.value());
     }
 }
+
+} // namespace
 
 auto search_magic(const Args &args) -> void {
     const std::string database_path = args.database.empty() ? "magic_bitboard_database.txt" : args.database;

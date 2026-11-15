@@ -11,6 +11,8 @@
 #include <format>
 #include <fstream>
 
+#include <iostream>
+
 namespace magic_bitboard_generator {
 
 auto Record::set_magics(const Magics &magics, const TableStats &stats) -> void {
@@ -53,24 +55,23 @@ auto RecordReader::read(std::istream &istream) -> Record {
     istream >> std::skipws;
 
     char file_char{};
-    istream >> file_char;
     int rank{};
-    istream >> rank;
-    const chess_core::Square square{chess_core::File{file_char}, chess_core::Rank{rank}};
+    istream >> file_char >> rank;
+    const chess_core::Square square{chess_core::File{file_char}, chess_core::Rank{rank - 1}};
 
     Record record{piece, square};
     int has_magics{};
     istream >> has_magics;
     if (has_magics == 1) {
         std::uint64_t magic_number{};
-        std::uint8_t shift{};
+        int shift{};
         istream >> std::hex >> magic_number >> std::dec >> shift;
         std::uint64_t max_index{};
         std::uint64_t blocker_configs{};
         std::uint64_t constructive_collisions{};
         istream >> max_index >> blocker_configs >> constructive_collisions;
         record.set_magics(
-            Magics{.magic_number = magic_number, .shift = shift},
+            Magics{.magic_number = magic_number, .shift = static_cast<std::uint8_t>(shift)},
             TableStats{.blocker_configs = blocker_configs, .max_index = max_index, .constructive_collisions = constructive_collisions}
         );
     }
