@@ -45,7 +45,8 @@ auto MagicBitboardGenerator::fill_table(const Magics &magics) const -> Generator
 }
 
 auto MagicBitboardGenerator::search(const SearchParams &params) -> SearchResult {
-    m_prng.seed(m_rand_seed == 0 ? std::random_device{}() : m_rand_seed);
+    auto rnd_dev = std::random_device{};
+    m_prng.seed(m_rand_seed == 0 ? static_cast<std::uint64_t>(rnd_dev()) << 32 | rnd_dev() : m_rand_seed);
     SearchResult search_result{};
 
     for (std::uint8_t shift : params.shifts) {
@@ -87,10 +88,10 @@ auto MagicBitboardGenerator::update_result(SearchResult &search_result, const Ma
 }
 
 auto make_shift_range(std::uint8_t start, std::uint8_t end) -> Shifts {
-    std::uint8_t inc = start < end ? 1 : -1;
+    int inc = start < end ? 1 : -1;
     Shifts shifts{};
-    for (std::uint8_t i = start; i != end; i += inc) {
-        shifts.push_back(i);
+    for (int i = start; i != end; i += inc) {
+        shifts.push_back(static_cast<std::uint8_t>(i));
     }
     if (start != end) {
         shifts.push_back(end);

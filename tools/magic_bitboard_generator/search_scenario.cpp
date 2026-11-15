@@ -15,8 +15,8 @@ namespace magic_bitboard_generator::search_scenario {
 
 namespace {
 
-auto write_database(const Database &db, const std::filesystem::path &database_path) -> void {
-    DatabaseWriter{database_path}.write(db);
+auto write_database(const Database &database, const std::filesystem::path &database_path) -> void {
+    DatabaseWriter{database_path}.write(database);
 }
 
 auto print_search_status(Database &database, const Args &args, const std::string &database_path, const TableSpec &table, const SearchResult &result) -> void {
@@ -27,7 +27,7 @@ auto print_search_status(Database &database, const Args &args, const std::string
         TableStats table_stats{
             .blocker_configs = result.generator_result.expected_entries,
             .max_index = result.generator_result.max_index,
-            .constructive_collisions = result.generator_result.constructive_collisions
+            .constructive_collisions = result.generator_result.constructive_collisions,
         };
         bool better_result{false};
         if (database.record(table.piece, table.square).update_magics(magics, table_stats)) {
@@ -35,9 +35,9 @@ auto print_search_status(Database &database, const Args &args, const std::string
             better_result = true;
         }
         std::cout << std::format(
-            "Magic number: 0x{:016x} | Index bits: {:2d} | Max index: {:5d}{} {:5d} | Constr. "
+            "  Magic number: 0x{:016x} | Index bits: {:2d} | Max index: {:5d}{} {:5d} | Constr. "
             "coll.: {:3d} | Tries: {}\n",
-            result.magics.magic_number, 64 - result.magics.shift, table_stats.max_index, better_result ? '*' : ' ', result.generator_result.expected_entries,
+            result.magics.magic_number, Magics::magic_number_bits - result.magics.shift, table_stats.max_index, better_result ? '*' : ' ', result.generator_result.expected_entries,
             result.generator_result.constructive_collisions, result.tries
         );
 

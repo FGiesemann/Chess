@@ -12,7 +12,7 @@ namespace magic_bitboard_generator {
 
 class Xorshift64 {
 public:
-    Xorshift64() : m_state{88172645463325252UL} {}
+    Xorshift64() : m_state{88172645463325253UL} {}
     Xorshift64(std::uint64_t seed) : m_state{seed} {}
     auto seed(std::uint64_t seed) -> void { m_state = seed; }
 

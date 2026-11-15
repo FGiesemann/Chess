@@ -38,6 +38,8 @@ struct TableSpec {
 struct Magics {
     std::uint64_t magic_number; ///< Magic number.
     std::uint8_t shift;         ///< Shift.
+
+    static constexpr std::size_t magic_number_bits = 8 * sizeof(magic_number);
 };
 
 /**
