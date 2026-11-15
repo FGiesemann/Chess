@@ -72,6 +72,9 @@ Hints:
     A range of shifts can be searched by specifying a start and an end value
     (e. g. 52-54).
 
+    The check scenario can check the same magic number across a range of pieces,
+    squares and shifts.
+
     The generate scenario needs a database file to generate the header files.
 )";
 }
