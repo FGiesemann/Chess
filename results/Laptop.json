@@ -1,0 +1,18 @@
+{
+    "15281c33f030285193deb7418734332dbfd00005": [
+        {
+            "benchmark": "perft-10",
+            "build_config": "gcc-16-release",
+            "results": {
+                "mnps": 11.371
+            }
+        },
+        {
+            "benchmark": "perft-10",
+            "build_config": "clang-22-release",
+            "results": {
+                "mnps": 12.224
+            }
+        }
+    ]
+}
