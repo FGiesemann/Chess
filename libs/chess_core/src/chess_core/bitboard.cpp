@@ -35,7 +35,7 @@ auto Bitboard::generate_pawn_move(Square source, Square target, Piece captured, 
     if (double_step) {
         store_move_if_legal(Move::pawn_double_step(source, target), moves);
     } else {
-        store_move_if_legal(Move::normal_move(source, target, captured != Piece::None, en_passant, promoted), moves);
+        store_move_if_legal(Move::general_move(source, target, captured != Piece::None, en_passant, promoted), moves);
     }
 }
 
@@ -327,7 +327,7 @@ auto Bitboard::extract_moves(Bitmap targets, Square from, MoveList &moves) const
     while (!targets.empty()) {
         const auto shift = targets.empty_squares_before();
         const auto target_square = Square::A1 + shift;
-        store_move_if_legal(Move::normal_move(from, target_square, get_piece(target_square) != Piece::None), moves);
+        store_move_if_legal(Move::general_move(from, target_square, get_piece(target_square) != Piece::None), moves);
         targets.clear_lowest_bit();
     }
 }
