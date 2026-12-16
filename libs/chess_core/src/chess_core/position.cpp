@@ -21,24 +21,24 @@ auto Position::make_move(const Move &move) -> void {
 auto Position::move_piece_hash(const Move &move) -> void {
     if (move.is_capture()) {
         if (move.is_en_passant_capture()) {
-            m_hash.clear_piece(move.captured, Square{move.to.file(), move.from.rank()});
+            m_hash.clear_piece(move.captured, Square{move.target.file(), move.source.rank()});
         } else {
-            m_hash.clear_piece(move.captured, move.to);
+            m_hash.clear_piece(move.captured, move.target);
         }
     }
     if (move.promoted) {
-        m_hash.clear_piece(move.piece, move.from);
-        m_hash.set_piece(move.promoted.value(), move.to);
+        m_hash.clear_piece(move.piece, move.source);
+        m_hash.set_piece(move.promoted.value(), move.target);
     } else {
-        m_hash.move_piece(move.piece, move.from, move.to);
+        m_hash.move_piece(move.piece, move.source, move.target);
     }
     if (move.is_castling()) {
-        if (move.from.file().file < move.to.file().file) {
+        if (move.source.file().file < move.target.file().file) {
             // Kingside castling
-            m_hash.move_piece(Piece{PieceType::Rook, move.piece.color()}, Square{File{'H'}, move.to.rank()}, Square{File{'F'}, move.to.rank()});
+            m_hash.move_piece(Piece{PieceType::Rook, move.piece.color()}, Square{File{'H'}, move.target.rank()}, Square{File{'F'}, move.target.rank()});
         } else {
             // Queenside castling
-            m_hash.move_piece(Piece{PieceType::Rook, move.piece.color()}, Square{File{'A'}, move.to.rank()}, Square{File{'D'}, move.to.rank()});
+            m_hash.move_piece(Piece{PieceType::Rook, move.piece.color()}, Square{File{'A'}, move.target.rank()}, Square{File{'D'}, move.target.rank()});
         }
     }
 }
@@ -59,12 +59,12 @@ auto Position::updateHalfmoveClock(const Move &move) -> void {
 
 auto Position::updateEnPassant(const Move &move) -> void {
     if (move.piece.type() == PieceType::Pawn && move.is_double_step()) {
-        if (move.from.rank().rank > move.to.rank().rank) {
-            m_state.en_passant_target = Square{File{move.from.file().file}, Rank{move.from.rank().rank - 1}};
+        if (move.source.rank().rank > move.target.rank().rank) {
+            m_state.en_passant_target = Square{File{move.source.file().file}, Rank{move.source.rank().rank - 1}};
         } else {
-            m_state.en_passant_target = Square{File{move.from.file().file}, Rank{move.from.rank().rank + 1}};
+            m_state.en_passant_target = Square{File{move.source.file().file}, Rank{move.source.rank().rank + 1}};
         }
-        m_hash.set_enpassant(move.from.file());
+        m_hash.set_enpassant(move.source.file());
     } else {
         if (m_state.en_passant_target.valid()) {
             m_hash.clear_enpassant(m_state.en_passant_target.file());
@@ -79,29 +79,29 @@ auto Position::updateCastlingRights(const Move &move) -> void {
         m_state.castling_rights.set_white_king(false);
         m_state.castling_rights.set_white_queen(false);
     } else if (move.piece == Piece::WhiteRook) {
-        if (move.from == Square::H1) {
+        if (move.source == Square::H1) {
             m_state.castling_rights.set_white_king(false);
-        } else if (move.from == Square::A1) {
+        } else if (move.source == Square::A1) {
             m_state.castling_rights.set_white_queen(false);
         }
     } else if (move.piece == Piece::BlackKing) {
         m_state.castling_rights.set_black_king(false);
         m_state.castling_rights.set_black_queen(false);
     } else if (move.piece == Piece::BlackRook) {
-        if (move.from == Square::H8) {
+        if (move.source == Square::H8) {
             m_state.castling_rights.set_black_king(false);
-        } else if (move.from == Square::A8) {
+        } else if (move.source == Square::A8) {
             m_state.castling_rights.set_black_queen(false);
         }
     }
     if (move.is_capture()) {
-        if (move.to == Square::A1) {
+        if (move.target == Square::A1) {
             m_state.castling_rights.set_white_queen(false);
-        } else if (move.to == Square::H1) {
+        } else if (move.target == Square::H1) {
             m_state.castling_rights.set_white_king(false);
-        } else if (move.to == Square::A8) {
+        } else if (move.target == Square::A8) {
             m_state.castling_rights.set_black_queen(false);
-        } else if (move.to == Square::H8) {
+        } else if (move.target == Square::H8) {
             m_state.castling_rights.set_black_king(false);
         }
     }
@@ -123,25 +123,25 @@ auto Position::unmake_move(const Move &move) -> void {
 
 auto Position::unmove_piece_hash(const Move &move) -> void {
     if (move.promoted) {
-        m_hash.clear_piece(move.promoted.value(), move.to);
-        m_hash.set_piece(move.piece, move.from);
+        m_hash.clear_piece(move.promoted.value(), move.target);
+        m_hash.set_piece(move.piece, move.source);
     } else {
-        m_hash.move_piece(move.piece, move.to, move.from);
+        m_hash.move_piece(move.piece, move.target, move.source);
     }
     if (move.is_capture()) {
         if (move.capturing_en_passant) {
-            m_hash.set_piece(move.captured, Square{move.to.file(), move.from.rank()});
+            m_hash.set_piece(move.captured, Square{move.target.file(), move.source.rank()});
         } else {
-            m_hash.set_piece(move.captured, move.to);
+            m_hash.set_piece(move.captured, move.target);
         }
     }
     if (move.is_castling()) {
-        if (move.from.file().file < move.to.file().file) {
+        if (move.source.file().file < move.target.file().file) {
             // Kingside castling
-            m_hash.move_piece(Piece{PieceType::Rook, move.piece.color()}, Square{File{'F'}, move.from.rank()}, Square{File{'H'}, move.from.rank()});
+            m_hash.move_piece(Piece{PieceType::Rook, move.piece.color()}, Square{File{'F'}, move.source.rank()}, Square{File{'H'}, move.source.rank()});
         } else {
             // Queenside castling
-            m_hash.move_piece(Piece{PieceType::Rook, move.piece.color()}, Square{File{'D'}, move.from.rank()}, Square{File{'A'}, move.from.rank()});
+            m_hash.move_piece(Piece{PieceType::Rook, move.piece.color()}, Square{File{'D'}, move.source.rank()}, Square{File{'A'}, move.source.rank()});
         }
     }
 }
