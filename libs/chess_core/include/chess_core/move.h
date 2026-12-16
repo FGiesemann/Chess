@@ -44,16 +44,16 @@ public:
 
     auto operator==(const Move &rhs) const -> bool { return m_data == rhs.m_data; }
 
-    [[nodiscard]] auto from() const -> Square { return Square{static_cast<uint8_t>(m_data & SquareMask)}; }
-    [[nodiscard]] auto to() const -> Square { return Square{static_cast<std::uint8_t>((m_data >> SquareSize) & SquareMask)}; }
+    [[nodiscard]] auto source() const -> Square { return Square{static_cast<uint8_t>(m_data & SquareMask)}; }
+    [[nodiscard]] auto target() const -> Square { return Square{static_cast<std::uint8_t>((m_data >> SquareSize) & SquareMask)}; }
 
     [[nodiscard]] auto is_capture() const -> bool { return (m_data & CaptureFlag) != 0; }
-    [[nodiscard]] auto is_en_passant_capture() const -> bool { return code_word() == EnPassantCode; }
-    [[nodiscard]] auto is_castling() const -> bool { return code_word() == KingsideCastlingCode || code_word() == QueensideCastlingCode; }
+    [[nodiscard]] auto is_en_passant_capture() const -> bool { return code() == EnPassantCode; }
+    [[nodiscard]] auto is_castling() const -> bool { return code() == KingsideCastlingCode || code() == QueensideCastlingCode; }
     [[nodiscard]] auto is_promotion() const -> bool { return (m_data & PromotionFlag) != 0; }
-    [[nodiscard]] auto promotion_type() const -> PieceType { return static_cast<PieceType>(code_word() & PromotionPieceMask); }
+    [[nodiscard]] auto promotion_type() const -> PieceType { return static_cast<PieceType>(code() & PromotionPieceMask); }
     [[nodiscard]] auto castling_direction() const -> CastlingDirection {
-        if (code_word() == KingsideCastlingCode) {
+        if (code() == KingsideCastlingCode) {
             return CastlingDirection::KingsideCastling;
         }
         return CastlingDirection::QueensideCastling;
@@ -65,7 +65,7 @@ private:
     static constexpr int SquareSize{6};
     static constexpr int PromotionPieceMask{0b0011};
 
-    [[nodiscard]] auto code_word() const -> std::uint16_t { return m_data >> CodeShift; }
+    [[nodiscard]] auto code() const -> std::uint16_t { return m_data >> CodeShift; }
 
     static constexpr std::uint16_t SquareMask{0b0000'0000'0011'1111};
 

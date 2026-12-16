@@ -112,15 +112,15 @@ auto Bitboard::piece_count(Piece piece) const -> int {
 }
 
 auto Bitboard::make_move(const Move &move) -> MoveInfo {
-    MoveInfo info{move, get_piece(move.from())};
-    toggle_piece(info.moving_piece, move.from());
+    MoveInfo info{move, get_piece(move.source())};
+    toggle_piece(info.moving_piece, move.source());
     if (move.is_capture()) {
-        const auto captured_square = move.is_en_passant_capture() ? Square{move.to().file(), move.from().rank()} : move.to();
+        const auto captured_square = move.is_en_passant_capture() ? Square{move.target().file(), move.source().rank()} : move.target();
         info.captured_piece = get_piece(captured_square);
         toggle_piece(info.captured_piece, captured_square);
     }
     const auto target_piece = move.is_promotion() ? Piece{move.promotion_type(), info.moving_piece.color()} : info.moving_piece;
-    toggle_piece(target_piece, move.to());
+    toggle_piece(target_piece, move.target());
 
     if (move.is_castling()) {
         move_castling_rook(move);
@@ -132,25 +132,25 @@ void Bitboard::move_castling_rook(const Move &move) {
     const auto castling_direction = move.castling_direction();
     const auto source_file = (castling_direction == CastlingDirection::KingsideCastling) ? File{'H'} : File{'A'};
     const auto target_file = (castling_direction == CastlingDirection::KingsideCastling) ? File{'F'} : File{'D'};
-    const auto moving_rook = get_piece(Square(source_file, move.to().rank()));
+    const auto moving_rook = get_piece(Square(source_file, move.target().rank()));
 
-    toggle_piece(moving_rook, Square{source_file, move.to().rank()}); // remove rook
-    toggle_piece(moving_rook, Square{target_file, move.to().rank()}); // place rook
+    toggle_piece(moving_rook, Square{source_file, move.target().rank()}); // remove rook
+    toggle_piece(moving_rook, Square{target_file, move.target().rank()}); // place rook
 }
 
 auto Bitboard::unmake_move(const MoveInfo &info) -> void {
     const auto &move = info.move;
 
     // put piece back on its source square
-    toggle_piece(info.moving_piece, move.from());
+    toggle_piece(info.moving_piece, move.source());
 
     // remove piece from target square
     const auto target_piece = move.is_promotion() ? Piece{move.promotion_type(), info.moving_piece.color()} : info.moving_piece; // which piece type to remove
-    toggle_piece(target_piece, move.to());
+    toggle_piece(target_piece, move.target());
 
     // put captured piece back
     if (move.is_capture()) {
-        const auto captured_square = move.is_en_passant_capture() ? Square{move.to().file(), move.from().rank()} : move.to();
+        const auto captured_square = move.is_en_passant_capture() ? Square{move.target().file(), move.source().rank()} : move.target();
         toggle_piece(info.captured_piece, captured_square);
     }
 
@@ -163,10 +163,10 @@ auto Bitboard::reset_castling_rook(const Move &move) -> void {
     const auto castling_direction = move.castling_direction();
     const auto source_file = (castling_direction == CastlingDirection::KingsideCastling) ? File{'F'} : File{'D'};
     const auto target_file = (castling_direction == CastlingDirection::KingsideCastling) ? File{'H'} : File{'A'};
-    const auto moving_rook = get_piece(Square(source_file, move.to().rank()));
+    const auto moving_rook = get_piece(Square(source_file, move.target().rank()));
 
-    toggle_piece(moving_rook, Square{source_file, move.from().rank()}); // remove rook
-    toggle_piece(moving_rook, Square{target_file, move.from().rank()}); // place rook
+    toggle_piece(moving_rook, Square{source_file, move.source().rank()}); // remove rook
+    toggle_piece(moving_rook, Square{target_file, move.source().rank()}); // place rook
 }
 
 auto Bitboard::all_legal_moves(const PositionState &state) const -> MoveList {
@@ -385,9 +385,9 @@ auto Bitboard::generate_castling_moves(MoveList &moves, const PositionState &sta
 }
 
 auto Bitboard::store_move_if_legal(const Move &move, MoveList &moves) const -> void {
-    const auto moving_piece = get_piece(move.from());
+    const auto moving_piece = get_piece(move.source());
     Color color = moving_piece.color();
-    const auto king_square = moving_piece.type() == PieceType::King ? move.to() : find_king(color);
+    const auto king_square = moving_piece.type() == PieceType::King ? move.target() : find_king(color);
     if (king_square.valid()) {
         if (would_be_attacked(king_square, other_color(color), move)) {
             return;
