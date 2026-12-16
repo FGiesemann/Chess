@@ -30,32 +30,17 @@ auto shift_right(Bitmap bitmap) -> Bitmap {
 
 } // namespace
 
-auto Bitboard::generate_pawn_move(Square source, Square target, Piece captured, bool en_passant, std::optional<Piece> promoted, const PositionState &state, MoveList &moves) const
-    -> void {
-    store_move_if_legal(
-        Move{
-            .from = source,
-            .to = target,
-            .piece = Piece{PieceType::Pawn, state.side_to_move},
-            .captured = captured,
-            .capturing_en_passant = en_passant,
-            .promoted = promoted,
-            .castling_rights_before = state.castling_rights,
-            .halfmove_clock_before = state.halfmove_clock,
-            .en_passant_target_before = state.en_passant_target,
-        },
-        moves
-    );
+auto Bitboard::generate_pawn_move(Square source, Square target, Piece captured, bool en_passant, std::optional<PieceType> promoted, MoveList &moves) const -> void {
+    store_move_if_legal(Move::normal_move(source, target, captured != Piece::None, en_passant, promoted), moves);
 }
 
-auto Bitboard::generate_pawn_moves(Square source, Square target, Piece captured, bool en_passant, const PositionState &state, MoveList &moves) const -> void {
+auto Bitboard::generate_pawn_moves(Square source, Square target, Piece captured, bool en_passant, MoveList &moves) const -> void {
     if (target.rank().rank == 0 || target.rank().rank == (Rank::count - 1)) {
-        const auto color = state.side_to_move;
         for (const auto &type : all_promotion_piece_types) {
-            generate_pawn_move(source, target, captured, en_passant, Piece{type, color}, state, moves);
+            generate_pawn_move(source, target, captured, en_passant, type, moves);
         }
     } else {
-        generate_pawn_move(source, target, captured, en_passant, std::nullopt, state, moves);
+        generate_pawn_move(source, target, captured, en_passant, std::nullopt, moves);
     }
 }
 
@@ -126,57 +111,62 @@ auto Bitboard::piece_count(Piece piece) const -> int {
     return bitmap(piece).count();
 }
 
-auto Bitboard::make_move(const Move &move) -> void {
-    toggle_piece(move.piece, move.from);
-    if (move.captured != Piece::None) {
-        const auto captured_square = move.capturing_en_passant ? Square{move.to.file(), move.from.rank()} : move.to;
-        toggle_piece(move.captured, captured_square);
+auto Bitboard::make_move(const Move &move) -> MoveInfo {
+    MoveInfo info{move, get_piece(move.from())};
+    toggle_piece(info.moving_piece, move.from());
+    if (move.is_capture()) {
+        const auto captured_square = move.is_en_passant_capture() ? Square{move.to().file(), move.from().rank()} : move.to();
+        info.captured_piece = get_piece(captured_square);
+        toggle_piece(info.captured_piece, captured_square);
     }
-    const auto target_piece = move.promoted.has_value() ? move.promoted.value() : move.piece;
-    toggle_piece(target_piece, move.to);
+    const auto target_piece = move.is_promotion() ? Piece{move.promotion_type(), info.moving_piece.color()} : info.moving_piece;
+    toggle_piece(target_piece, move.to());
 
     if (move.is_castling()) {
         move_castling_rook(move);
     }
+    return info;
 }
 
 void Bitboard::move_castling_rook(const Move &move) {
-    const auto moving_rook = Piece{PieceType::Rook, move.piece.color()};
-    if (move.from.file().file < move.to.file().file) {
-        // Kingside castling
-        toggle_piece(moving_rook, Square{File{'H'}, move.to.rank()}); // remove rook
-        toggle_piece(moving_rook, Square{File{'F'}, move.to.rank()}); // place rook on f-file
-    } else {
-        // Queenside castling
-        toggle_piece(moving_rook, Square{File{'A'}, move.to.rank()}); // remove rook
-        toggle_piece(moving_rook, Square{File{'D'}, move.to.rank()}); // place rook on d-file
-    }
+    const auto castling_direction = move.castling_direction();
+    const auto source_file = (castling_direction == CastlingDirection::KingsideCastling) ? File{'H'} : File{'A'};
+    const auto target_file = (castling_direction == CastlingDirection::KingsideCastling) ? File{'F'} : File{'D'};
+    const auto moving_rook = get_piece(Square(source_file, move.to().rank()));
+
+    toggle_piece(moving_rook, Square{source_file, move.to().rank()}); // remove rook
+    toggle_piece(moving_rook, Square{target_file, move.to().rank()}); // place rook
 }
 
-auto Bitboard::unmake_move(const Move &move) -> void {
-    toggle_piece(move.piece, move.from);
-    const auto target_piece = move.promoted.has_value() ? move.promoted.value() : move.piece;
-    toggle_piece(target_piece, move.to);
-    if (move.captured != Piece::None) {
-        const auto captured_square = move.capturing_en_passant ? Square{move.to.file(), move.from.rank()} : move.to;
-        toggle_piece(move.captured, captured_square);
+auto Bitboard::unmake_move(const MoveInfo &info) -> void {
+    const auto &move = info.move;
+
+    // put piece back on its source square
+    toggle_piece(info.moving_piece, move.from());
+
+    // remove piece from target square
+    const auto target_piece = move.is_promotion() ? Piece{move.promotion_type(), info.moving_piece.color()} : info.moving_piece; // which piece type to remove
+    toggle_piece(target_piece, move.to());
+
+    // put captured piece back
+    if (move.is_capture()) {
+        const auto captured_square = move.is_en_passant_capture() ? Square{move.to().file(), move.from().rank()} : move.to();
+        toggle_piece(info.captured_piece, captured_square);
     }
+
     if (move.is_castling()) {
         reset_castling_rook(move);
     }
 }
 
 auto Bitboard::reset_castling_rook(const Move &move) -> void {
-    const auto moving_rook = Piece{PieceType::Rook, move.piece.color()};
-    if (move.from.file().file < move.to.file().file) {
-        // Kingside castling
-        toggle_piece(moving_rook, Square{File{'F'}, move.from.rank()}); // remove rook
-        toggle_piece(moving_rook, Square{File{'H'}, move.from.rank()}); // place rook on h-file
-    } else {
-        // Queenside castling
-        toggle_piece(moving_rook, Square{File{'D'}, move.from.rank()}); // remove rook
-        toggle_piece(moving_rook, Square{File{'A'}, move.from.rank()}); // place rook on a-file
-    }
+    const auto castling_direction = move.castling_direction();
+    const auto source_file = (castling_direction == CastlingDirection::KingsideCastling) ? File{'F'} : File{'D'};
+    const auto target_file = (castling_direction == CastlingDirection::KingsideCastling) ? File{'H'} : File{'A'};
+    const auto moving_rook = get_piece(Square(source_file, move.to().rank()));
+
+    toggle_piece(moving_rook, Square{source_file, move.from().rank()}); // remove rook
+    toggle_piece(moving_rook, Square{target_file, move.from().rank()}); // place rook
 }
 
 auto Bitboard::all_legal_moves(const PositionState &state) const -> MoveList {
@@ -191,7 +181,7 @@ auto Bitboard::all_legal_moves(const PositionState &state) const -> MoveList {
 
 auto Bitboard::capture_moves(const PositionState &state) const -> MoveList {
     MoveList moves = all_legal_moves(state);
-    std::erase_if(moves, [](const Move &move) -> bool { return move.captured == Piece::None; });
+    std::erase_if(moves, [](const Move &move) -> bool { return !move.is_capture(); });
     return moves;
 }
 
@@ -204,7 +194,7 @@ auto Bitboard::all_stepping_moves(PieceType piece_type, MoveList &moves, const P
         const auto pos = Square::A1 + shift;
 
         auto targets = bitmaps::get_target_table(piece_type)[pos] & ~bitmap(state.side_to_move);
-        extract_moves(targets, pos, piece, state, moves);
+        extract_moves(targets, pos, moves);
 
         pieces.clear_lowest_bit();
     }
@@ -231,7 +221,7 @@ auto Bitboard::sliding_moves_for_type(PieceType piece_type, MoveList &moves, con
     while (!squares.empty()) {
         const auto shift = squares.empty_squares_before();
         const auto square = Square::A1 + shift;
-        all_sliding_moves(piece, square, moves, state);
+        all_sliding_moves(piece, square, moves);
         squares.clear_lowest_bit();
     }
 }
@@ -249,9 +239,9 @@ auto Bitboard::get_attack_map(Piece piece, Square start) const -> Bitmap {
     }
 }
 
-auto Bitboard::all_sliding_moves(Piece moving_piece, Square start, MoveList &moves, const PositionState &state) const -> void {
+auto Bitboard::all_sliding_moves(Piece moving_piece, Square start, MoveList &moves) const -> void {
     const auto targets = get_attack_map(moving_piece, start);
-    extract_moves(targets, start, moving_piece, state, moves);
+    extract_moves(targets, start, moves);
 }
 
 auto Bitboard::remove_occupied_squares(Bitmap bitmap) const -> Bitmap {
@@ -328,24 +318,11 @@ auto Bitboard::sliding_piece_attacks(Square square, Color attacker_color) const 
     return false;
 }
 
-auto Bitboard::extract_moves(Bitmap targets, Square from, Piece piece, const PositionState &state, MoveList &moves) const -> void {
+auto Bitboard::extract_moves(Bitmap targets, Square from, MoveList &moves) const -> void {
     while (!targets.empty()) {
         const auto shift = targets.empty_squares_before();
         const auto target_square = Square::A1 + shift;
-        store_move_if_legal(
-            Move{
-                .from = from,
-                .to = target_square,
-                .piece = piece,
-                .captured = get_piece(target_square),
-                .capturing_en_passant = false,
-                .promoted = {},
-                .castling_rights_before = state.castling_rights,
-                .halfmove_clock_before = state.halfmove_clock,
-                .en_passant_target_before = state.en_passant_target,
-            },
-            moves
-        );
+        store_move_if_legal(Move::normal_move(from, target_square, get_piece(target_square) != Piece::None), moves);
         targets.clear_lowest_bit();
     }
 }
@@ -355,7 +332,7 @@ auto Bitboard::extract_pawn_moves(Bitmap targets, int step_size, const PositionS
         const auto shift = targets.empty_squares_before();
         const auto target_square = Square::A1 + shift;
         const auto source_square = state.side_to_move == Color::White ? (target_square - File::count * step_size) : (target_square + File::count * step_size);
-        generate_pawn_moves(source_square, target_square, Piece::None, false, state, moves);
+        generate_pawn_moves(source_square, target_square, Piece::None, false, moves);
         targets.clear_lowest_bit();
     }
 }
@@ -374,7 +351,7 @@ auto Bitboard::extract_pawn_captures(Bitmap targets, PawnCaptureDirection direct
             captured = Piece{PieceType::Pawn, other_color(state.side_to_move)};
             capturing_en_passant = true;
         }
-        generate_pawn_moves(source_square, target_square, captured, capturing_en_passant, state, moves);
+        generate_pawn_moves(source_square, target_square, captured, capturing_en_passant, moves);
         targets.clear_lowest_bit();
     }
 }
@@ -383,75 +360,34 @@ auto Bitboard::generate_castling_moves(MoveList &moves, const PositionState &sta
     if (state.side_to_move == Color::White) {
         if (state.castling_rights.can_white_king() && !is_attacked(Square::E1, Color::Black) && !has_piece(Square::F1) && !is_attacked(Square::F1, Color::Black) &&
             !has_piece(Square::G1) && !is_attacked(Square::G1, Color::Black)) {
-            moves.push_back(
-                Move{
-                    .from = Square::E1,
-                    .to = Square::G1,
-                    .piece = Piece{PieceType::King, Color::White},
-                    .captured = {},
-                    .capturing_en_passant = false,
-                    .promoted = {},
-                    .castling_rights_before = state.castling_rights,
-                    .halfmove_clock_before = state.halfmove_clock,
-                    .en_passant_target_before = state.en_passant_target,
-                }
-            );
+            moves.push_back(Move::castling_move(Square::E1, Square::G1, CastlingDirection::KingsideCastling));
         }
         if (state.castling_rights.can_white_queen() && !is_attacked(Square::E1, Color::Black) && !has_piece(Square::D1) && !is_attacked(Square::D1, Color::Black) &&
             !has_piece(Square::C1) && !is_attacked(Square::C1, Color::Black) && !has_piece(Square::B1)) {
             moves.push_back(
-                Move{
-                    .from = Square::E1,
-                    .to = Square::C1,
-                    .piece = Piece{PieceType::King, Color::White},
-                    .captured = {},
-                    .capturing_en_passant = false,
-                    .promoted = {},
-                    .castling_rights_before = state.castling_rights,
-                    .halfmove_clock_before = state.halfmove_clock,
-                    .en_passant_target_before = state.en_passant_target,
-                }
+                Move::castling_move(Square::E1, Square::C1, CastlingDirection::QueensideCastling)
+
             );
         }
     } else {
         if (state.castling_rights.can_black_king() && !is_attacked(Square::E8, Color::White) && !has_piece(Square::F8) && !is_attacked(Square::F8, Color::White) &&
             !has_piece(Square::G8) && !is_attacked(Square::G8, Color::White)) {
-            moves.push_back(
-                Move{
-                    .from = Square::E8,
-                    .to = Square::G8,
-                    .piece = Piece{PieceType::King, Color::Black},
-                    .captured = {},
-                    .capturing_en_passant = false,
-                    .promoted = {},
-                    .castling_rights_before = state.castling_rights,
-                    .halfmove_clock_before = state.halfmove_clock,
-                    .en_passant_target_before = state.en_passant_target,
-                }
-            );
+            moves.push_back(Move::castling_move(Square::E8, Square::G8, CastlingDirection::KingsideCastling));
         }
         if (state.castling_rights.can_black_queen() && !is_attacked(Square::E8, Color::White) && !has_piece(Square::D8) && !is_attacked(Square::D8, Color::White) &&
             !has_piece(Square::C8) && !is_attacked(Square::C8, Color::White) && !has_piece(Square::B8)) {
             moves.push_back(
-                Move{
-                    .from = Square::E8,
-                    .to = Square::C8,
-                    .piece = Piece{PieceType::King, Color::Black},
-                    .captured = {},
-                    .capturing_en_passant = false,
-                    .promoted = {},
-                    .castling_rights_before = state.castling_rights,
-                    .halfmove_clock_before = state.halfmove_clock,
-                    .en_passant_target_before = state.en_passant_target,
-                }
+                Move::castling_move(Square::E8, Square::C8, CastlingDirection::QueensideCastling)
+
             );
         }
     }
 }
 
 auto Bitboard::store_move_if_legal(const Move &move, MoveList &moves) const -> void {
-    Color color = move.piece.color();
-    const auto king_square = move.piece.type() == PieceType::King ? move.to : find_king(color);
+    const auto moving_piece = get_piece(move.from());
+    Color color = moving_piece.color();
+    const auto king_square = moving_piece.type() == PieceType::King ? move.to() : find_king(color);
     if (king_square.valid()) {
         if (would_be_attacked(king_square, other_color(color), move)) {
             return;

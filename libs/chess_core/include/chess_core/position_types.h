@@ -100,7 +100,7 @@ enum class CheckState {
     None,      ///< No check.
     Check,     ///< Check.
     Checkmate, ///< Checkmate.
-    Stalemate  ///< Stalemate.
+    Stalemate, ///< Stalemate.
 };
 
 /**
