@@ -144,7 +144,7 @@ public:
      * are performed!
      * \param move The move to apply in the current position.
      */
-    auto make_move(const Move &move) -> void;
+    auto make_move(const Move &move) -> MoveInfo;
 
     /**
      * \brief Reverses a move.
@@ -154,7 +154,7 @@ public:
      * validity checks are performed!
      * \param move The move to undo.
      */
-    auto unmake_move(const Move &move) -> void;
+    auto unmake_move(const MoveInfo &info) -> void;
 
     /**
      * \brief Generate all legal moves.
@@ -216,9 +216,8 @@ public:
      * \param moving_piece The moving piece.
      * \param start The square, where the piece starts.
      * \param moves The list, where the generated moves are added.
-     * \param state State of the current position.
      */
-    auto all_sliding_moves(Piece moving_piece, Square start, MoveList &moves, const PositionState &state) const -> void;
+    auto all_sliding_moves(Piece moving_piece, Square start, MoveList &moves) const -> void;
 
     /**
      * \brief Generate all pawn moves for a player.
@@ -341,12 +340,11 @@ private:
     auto sliding_moves_for_type(PieceType piece_type, MoveList &moves, const PositionState &state) const -> void;
     [[nodiscard]] auto get_attack_map(Piece piece, Square start) const -> Bitmap;
 
-    auto extract_moves(Bitmap targets, Square from, Piece piece, const PositionState &state, MoveList &moves) const -> void;
+    auto extract_moves(Bitmap targets, Square from, MoveList &moves) const -> void;
     auto extract_pawn_moves(Bitmap targets, int step_size, const PositionState &state, MoveList &moves) const -> void;
     auto extract_pawn_captures(Bitmap targets, PawnCaptureDirection direction, const PositionState &state, MoveList &moves) const -> void;
-    auto generate_pawn_moves(Square source, Square target, Piece captured, bool en_passant, const PositionState &state, MoveList &moves) const -> void;
-    auto generate_pawn_move(Square source, Square target, Piece captured, bool en_passant, std::optional<Piece> promoted, const PositionState &state, MoveList &moves) const
-        -> void;
+    auto generate_pawn_moves(Square source, Square target, Piece captured, bool en_passant, MoveList &moves) const -> void;
+    auto generate_pawn_move(Square source, Square target, Piece captured, bool en_passant, std::optional<PieceType> promoted, MoveList &moves) const -> void;
     auto generate_castling_moves(MoveList &moves, const PositionState &state) const -> void;
 
     auto store_move_if_legal(const Move &move, MoveList &moves) const -> void;

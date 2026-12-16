@@ -168,6 +168,16 @@ public:
     constexpr Square() noexcept : Square(0, Rank::count) {}
 
     /**
+     * \brief Create a square from its index.
+     *
+     * Create a square from its index. The squares are enumerated with a1 = 0,
+     * b1 = 1, ..., h8 = 63.
+     * No range checking is performed!
+     * \param index The linear index of the square.
+     */
+    explicit constexpr Square(std::uint8_t index) : m_index{index} {}
+
+    /**
      * \brief Mask to extract the file from the square index.
      */
     static constexpr std::uint8_t file_mask = 0x07;

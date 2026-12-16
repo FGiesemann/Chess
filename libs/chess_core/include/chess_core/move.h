@@ -19,58 +19,103 @@
 
 namespace chess_core {
 
+enum class CastlingDirection {
+    KingsideCastling,
+    QueensideCastling,
+};
+
 /**
  * \brief Describes the move of a piece.
  *
  * The move describes the moving piece, but also contains information about the
  * game position before the move, so that the move can easily be reversed.
  */
-struct Move {
-    Square from;                                 ///< From where the piece is moved.
-    Square to;                                   ///< To where the piece is moved.
-    Piece piece{Piece::None};                    ///< Which piece is moving.
-    Piece captured{Piece::None};                 ///< If the move captures a piece, this is the captured piece.
-    bool capturing_en_passant{false};            ///< If this move is capturing en passant
-    std::optional<Piece> promoted{std::nullopt}; ///< If the move promotes a piece, this is the promoted piece.
-
-    CastlingRights castling_rights_before{CastlingRights::none()}; ///< Castling rights before the move.
-    int halfmove_clock_before{};                                   ///< Halfmove clock before the move.
-    Square en_passant_target_before{Square::None};                 ///< En passant target square before the move.
-
-    /**
-     * \brief If the move is a castling move.
-     *
-     * A castling move is detected, when a King moves two squares to the side.
-     * \return If this is a castling move.
-     */
-    [[nodiscard]] auto is_castling() const -> bool { return piece.type() == PieceType::King && from.rank() == to.rank() && std::abs(from.file().file - to.file().file) == 2; }
-
-    /**
-     * \brief If the move is a capture.
-     *
-     * This is a convenience function to check if the move is a capture.
-     * \return If the move captures a piece.
-     */
-    [[nodiscard]] auto is_capture() const -> bool { return captured != Piece::None; }
-
-    /**
-     * \brief If the move is a promotion.
-     *
-     * This is a convenience function to check if the move is a pawn promotion.
-     * \return If the move is a promotion.
-     */
-    [[nodiscard]] auto is_pawn_promotion() const -> bool { return promoted.has_value(); }
-
-    /**
-     * \brief If this is a double-stop of a pawn.
-     *
-     * \return If the move is a double-step of a pawn.
-     */
-    [[nodiscard]] auto is_double_step() const -> bool {
-        return piece.type() == PieceType::Pawn && std::abs(from.rank().rank - to.rank().rank) == 2 && from.file().file == to.file().file;
+class Move {
+public:
+    static constexpr auto normal_move(
+        const Square &source, const Square &target, bool is_capture = false, bool is_en_passant = false, std::optional<PieceType> promoted = std::nullopt
+    ) -> Move {
+        return Move{source, target, is_capture, is_en_passant, promoted};
     }
 
-    auto operator==(const Move &rhs) const -> bool;
+    static constexpr auto castling_move(const Square &source, const Square &target, CastlingDirection castling_direction) -> Move {
+        return Move{source, target, castling_direction};
+    }
+
+    auto operator==(const Move &rhs) const -> bool { return m_data == rhs.m_data; }
+
+    [[nodiscard]] auto from() const -> Square { return Square{static_cast<uint8_t>(m_data & SquareMask)}; }
+    [[nodiscard]] auto to() const -> Square { return Square{static_cast<std::uint8_t>((m_data >> SquareSize) & SquareMask)}; }
+
+    [[nodiscard]] auto is_capture() const -> bool { return (m_data & CaptureFlag) != 0; }
+    [[nodiscard]] auto is_en_passant_capture() const -> bool { return code_word() == EnPassantCode; }
+    [[nodiscard]] auto is_castling() const -> bool { return code_word() == KingsideCastlingCode || code_word() == QueensideCastlingCode; }
+    [[nodiscard]] auto is_promotion() const -> bool { return (m_data & PromotionFlag) != 0; }
+    [[nodiscard]] auto promotion_type() const -> PieceType { return static_cast<PieceType>(code_word() & PromotionPieceMask); }
+    [[nodiscard]] auto castling_direction() const -> CastlingDirection {
+        if (code_word() == KingsideCastlingCode) {
+            return CastlingDirection::KingsideCastling;
+        }
+        return CastlingDirection::QueensideCastling;
+    }
+private:
+    static constexpr int WordLength{sizeof(std::uint16_t) * 8};
+    static constexpr int CodeLength{4};
+    static constexpr int CodeShift{WordLength - CodeLength};
+    static constexpr int SquareSize{6};
+    static constexpr int PromotionPieceMask{0b0011};
+
+    [[nodiscard]] auto code_word() const -> std::uint16_t { return m_data >> CodeShift; }
+
+    static constexpr std::uint16_t SquareMask{0b0000'0000'0011'1111};
+
+    static constexpr std::uint16_t EnPassantCode{0b0101};
+    static constexpr std::uint16_t KingsideCastlingCode{0b0010};
+    static constexpr std::uint16_t QueensideCastlingCode{0b0011};
+
+    static constexpr std::uint16_t CaptureFlag{0b0100'0000'0000'0000};
+    static constexpr std::uint16_t PromotionFlag{0b1000'0000'0000'0000};
+
+    std::uint16_t m_data{0};
+
+    auto encode_source(const Square &square) { m_data = (m_data & ~SquareMask) | square.index(); }
+    auto encode_target(const Square &square) { m_data = static_cast<std::uint16_t>((m_data & ~(SquareMask << SquareSize)) | (square.index() << SquareSize)); }
+
+    constexpr Move(const Square &source, const Square &target, bool is_capture, bool is_en_passant, std::optional<PieceType> promoted) {
+        encode_source(source);
+        encode_target(target);
+        if (is_en_passant) {
+            m_data |= (EnPassantCode << CodeShift);
+        }
+        if (promoted) {
+            std::uint8_t piece_code = static_cast<std::uint8_t>(promoted.value()) - 1;
+            m_data |= (piece_code << CodeShift);
+            m_data |= PromotionFlag;
+        }
+        if (is_capture) {
+            m_data |= CaptureFlag;
+        }
+    }
+
+    constexpr Move(const Square &source, const Square &target, CastlingDirection castling_direction) {
+        encode_source(source);
+        encode_target(target);
+        if (castling_direction == CastlingDirection::KingsideCastling) {
+            m_data |= KingsideCastlingCode << CodeShift;
+        } else {
+            m_data |= QueensideCastlingCode << CodeShift;
+        }
+    }
+};
+
+struct MoveInfo {
+    explicit MoveInfo(Move move) : move{move} {}
+    MoveInfo(Move move, Piece piece) : move{move}, moving_piece{piece} {}
+    MoveInfo(Move move, Piece piece, Piece captured) : move{move}, moving_piece{piece}, captured_piece{captured} {}
+
+    Move move;
+    Piece moving_piece{Piece::None};
+    Piece captured_piece{Piece::None};
 };
 
 auto to_string(const Move &move) -> std::string;
