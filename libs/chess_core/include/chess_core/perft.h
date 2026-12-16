@@ -20,8 +20,8 @@ auto perft(Position &pos, int depth) -> std::uint64_t;
  * but also count all process nodes for performance analysis.
  */
 enum class PerftMode {
-    Verify,   ///< Standard correctness check
-    Benchmark ///< Performance analysis with total node count
+    Verify,    ///< Standard correctness check
+    Benchmark, ///< Performance analysis with total node count
 };
 
 template<PerftMode Mode>
@@ -60,9 +60,9 @@ auto perft(Position &position, int depth, PerftCounter<Mode> &counter) -> void {
 
     auto moves = position.all_legal_moves();
     for (const auto &move : moves) {
-        position.make_move(move);
+        const auto move_undo = position.make_move(move);
         perft<Mode>(position, depth - 1, counter);
-        position.unmake_move(move);
+        position.unmake_move(move_undo);
     }
 }
 
