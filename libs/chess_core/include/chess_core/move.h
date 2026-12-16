@@ -8,7 +8,6 @@
 #define CHESS_CORE_MOVE_H
 
 #include "chess_core/piece.h"
-#include "chess_core/position_types.h"
 #include "chess_core/square.h"
 
 #include <algorithm>
