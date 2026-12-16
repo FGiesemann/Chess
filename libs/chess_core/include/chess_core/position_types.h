@@ -8,6 +8,7 @@
 #define CHESS_CORE_POSITION_TYPES_H
 
 #include "chess_core/chess_core.h"
+#include "chess_core/move.h"
 #include "chess_core/piece.h"
 #include "chess_core/square.h"
 
@@ -130,6 +131,11 @@ struct PositionState {
      * \return If the states are equal.
      */
     auto operator==(const PositionState &rhs) const -> bool;
+};
+
+struct PositionMoveInfo {
+    MoveInfo move_info;
+    PositionState state;
 };
 
 } // namespace chess_core

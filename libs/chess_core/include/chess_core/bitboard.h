@@ -343,8 +343,8 @@ private:
     auto extract_moves(Bitmap targets, Square from, MoveList &moves) const -> void;
     auto extract_pawn_moves(Bitmap targets, int step_size, const PositionState &state, MoveList &moves) const -> void;
     auto extract_pawn_captures(Bitmap targets, PawnCaptureDirection direction, const PositionState &state, MoveList &moves) const -> void;
-    auto generate_pawn_moves(Square source, Square target, Piece captured, bool en_passant, MoveList &moves) const -> void;
-    auto generate_pawn_move(Square source, Square target, Piece captured, bool en_passant, std::optional<PieceType> promoted, MoveList &moves) const -> void;
+    auto generate_pawn_moves(Square source, Square target, Piece captured, bool en_passant, bool double_step, MoveList &moves) const -> void;
+    auto generate_pawn_move(Square source, Square target, Piece captured, bool en_passant, bool double_step, std::optional<PieceType> promoted, MoveList &moves) const -> void;
     auto generate_castling_moves(MoveList &moves, const PositionState &state) const -> void;
 
     auto store_move_if_legal(const Move &move, MoveList &moves) const -> void;
