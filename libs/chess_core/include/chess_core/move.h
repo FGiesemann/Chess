@@ -41,6 +41,8 @@ public:
         return Move{source, target, castling_direction};
     }
 
+    static constexpr auto pawn_double_step(const Square &source, const Square &target) -> Move { return Move(source, target, false, false, std::nullopt, true); }
+
     auto operator==(const Move &rhs) const -> bool { return m_data == rhs.m_data; }
 
     [[nodiscard]] auto source() const -> Square { return Square{static_cast<uint8_t>(m_data & SquareMask)}; }
@@ -48,9 +50,11 @@ public:
 
     [[nodiscard]] auto is_capture() const -> bool { return (m_data & CaptureFlag) != 0; }
     [[nodiscard]] auto is_en_passant_capture() const -> bool { return code() == EnPassantCode; }
+    [[nodiscard]] auto is_pawn_double_step() const -> bool { return code() == PawnDoubleStepCode; }
     [[nodiscard]] auto is_castling() const -> bool { return code() == KingsideCastlingCode || code() == QueensideCastlingCode; }
     [[nodiscard]] auto is_promotion() const -> bool { return (m_data & PromotionFlag) != 0; }
     [[nodiscard]] auto promotion_type() const -> PieceType { return static_cast<PieceType>(code() & PromotionPieceMask); }
+    [[nodiscard]] auto promotion_piece(const Color &color) const -> Piece { return Piece{promotion_type(), color}; }
     [[nodiscard]] auto castling_direction() const -> CastlingDirection {
         if (code() == KingsideCastlingCode) {
             return CastlingDirection::KingsideCastling;
@@ -68,9 +72,10 @@ private:
 
     static constexpr std::uint16_t SquareMask{0b0000'0000'0011'1111};
 
-    static constexpr std::uint16_t EnPassantCode{0b0101};
+    static constexpr std::uint16_t PawnDoubleStepCode{0b0001};
     static constexpr std::uint16_t KingsideCastlingCode{0b0010};
     static constexpr std::uint16_t QueensideCastlingCode{0b0011};
+    static constexpr std::uint16_t EnPassantCode{0b0101};
 
     static constexpr std::uint16_t CaptureFlag{0b0100'0000'0000'0000};
     static constexpr std::uint16_t PromotionFlag{0b1000'0000'0000'0000};
@@ -80,11 +85,14 @@ private:
     auto encode_source(const Square &square) { m_data = (m_data & ~SquareMask) | square.index(); }
     auto encode_target(const Square &square) { m_data = static_cast<std::uint16_t>((m_data & ~(SquareMask << SquareSize)) | (square.index() << SquareSize)); }
 
-    constexpr Move(const Square &source, const Square &target, bool is_capture, bool is_en_passant, std::optional<PieceType> promoted) {
+    constexpr Move(const Square &source, const Square &target, bool is_capture, bool is_en_passant, std::optional<PieceType> promoted, bool is_pawn_double_step = false) {
         encode_source(source);
         encode_target(target);
         if (is_en_passant) {
             m_data |= (EnPassantCode << CodeShift);
+        }
+        if (is_pawn_double_step) {
+            m_data |= (PawnDoubleStepCode << CodeShift);
         }
         if (promoted) {
             std::uint8_t piece_code = static_cast<std::uint8_t>(promoted.value()) - 1;

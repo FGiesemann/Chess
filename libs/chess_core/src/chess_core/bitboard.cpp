@@ -30,17 +30,22 @@ auto shift_right(Bitmap bitmap) -> Bitmap {
 
 } // namespace
 
-auto Bitboard::generate_pawn_move(Square source, Square target, Piece captured, bool en_passant, std::optional<PieceType> promoted, MoveList &moves) const -> void {
-    store_move_if_legal(Move::normal_move(source, target, captured != Piece::None, en_passant, promoted), moves);
+auto Bitboard::generate_pawn_move(Square source, Square target, Piece captured, bool en_passant, bool double_step, std::optional<PieceType> promoted, MoveList &moves) const
+    -> void {
+    if (double_step) {
+        store_move_if_legal(Move::pawn_double_step(source, target), moves);
+    } else {
+        store_move_if_legal(Move::normal_move(source, target, captured != Piece::None, en_passant, promoted), moves);
+    }
 }
 
-auto Bitboard::generate_pawn_moves(Square source, Square target, Piece captured, bool en_passant, MoveList &moves) const -> void {
+auto Bitboard::generate_pawn_moves(Square source, Square target, Piece captured, bool en_passant, bool double_step, MoveList &moves) const -> void {
     if (target.rank().rank == 0 || target.rank().rank == (Rank::count - 1)) {
         for (const auto &type : all_promotion_piece_types) {
-            generate_pawn_move(source, target, captured, en_passant, type, moves);
+            generate_pawn_move(source, target, captured, en_passant, double_step, type, moves);
         }
     } else {
-        generate_pawn_move(source, target, captured, en_passant, std::nullopt, moves);
+        generate_pawn_move(source, target, captured, en_passant, double_step, std::nullopt, moves);
     }
 }
 
@@ -119,7 +124,7 @@ auto Bitboard::make_move(const Move &move) -> MoveInfo {
         info.captured_piece = get_piece(captured_square);
         toggle_piece(info.captured_piece, captured_square);
     }
-    const auto target_piece = move.is_promotion() ? Piece{move.promotion_type(), info.moving_piece.color()} : info.moving_piece;
+    const auto target_piece = move.is_promotion() ? move.promotion_piece(info.moving_piece.color()) : info.moving_piece;
     toggle_piece(target_piece, move.target());
 
     if (move.is_castling()) {
@@ -145,7 +150,7 @@ auto Bitboard::unmake_move(const MoveInfo &info) -> void {
     toggle_piece(info.moving_piece, move.source());
 
     // remove piece from target square
-    const auto target_piece = move.is_promotion() ? Piece{move.promotion_type(), info.moving_piece.color()} : info.moving_piece; // which piece type to remove
+    const auto target_piece = move.is_promotion() ? move.promotion_piece(info.moving_piece.color()) : info.moving_piece; // which piece type to remove
     toggle_piece(target_piece, move.target());
 
     // put captured piece back
@@ -332,7 +337,7 @@ auto Bitboard::extract_pawn_moves(Bitmap targets, int step_size, const PositionS
         const auto shift = targets.empty_squares_before();
         const auto target_square = Square::A1 + shift;
         const auto source_square = state.side_to_move == Color::White ? (target_square - File::count * step_size) : (target_square + File::count * step_size);
-        generate_pawn_moves(source_square, target_square, Piece::None, false, moves);
+        generate_pawn_moves(source_square, target_square, Piece::None, false, step_size == 2, moves);
         targets.clear_lowest_bit();
     }
 }
@@ -351,7 +356,7 @@ auto Bitboard::extract_pawn_captures(Bitmap targets, PawnCaptureDirection direct
             captured = Piece{PieceType::Pawn, other_color(state.side_to_move)};
             capturing_en_passant = true;
         }
-        generate_pawn_moves(source_square, target_square, captured, capturing_en_passant, moves);
+        generate_pawn_moves(source_square, target_square, captured, capturing_en_passant, false, moves);
         targets.clear_lowest_bit();
     }
 }

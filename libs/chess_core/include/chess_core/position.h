@@ -44,7 +44,7 @@ public:
               .fullmove_number = fen.fullmove_number(),
               .halfmove_clock = fen.halfmove_clock(),
               .castling_rights = fen.castling_rights(),
-              .en_passant_target = fen.en_passant_square()
+              .en_passant_target = fen.en_passant_square(),
           },
           m_hash{ZobristHash::from_position(*this)} {}
 
@@ -113,7 +113,7 @@ public:
      * valid in the current position. No validity cheks are performed!
      * \param move The move to apply.
      */
-    auto make_move(const Move &move) -> void;
+    auto make_move(const Move &move) -> PositionMoveInfo;
 
     /**
      * \brief Undo a move.
@@ -123,7 +123,7 @@ public:
      * validity checks are performed!
      * \param move The move to undo.
      */
-    auto unmake_move(const Move &move) -> void;
+    auto unmake_move(const PositionMoveInfo &info) -> void;
 
     /**
      * \brief The current state of the position.
@@ -198,15 +198,11 @@ private:
     ZobristHash m_hash;      ///< Hash of the position.
 
     auto move_piece_hash(const Move &move) -> void;
-    auto unmove_piece_hash(const Move &move) -> void;
+    auto unmove_piece_hash(const MoveInfo &info) -> void;
     auto updateCastlingRights(const Move &move) -> void;
     auto updateFullmoveNumber() -> void;
     auto updateHalfmoveClock(const Move &move) -> void;
     auto updateEnPassant(const Move &move) -> void;
-    auto resetFullmoveNumber(const Move &move) -> void;
-    auto resetHalfmoveClock(const Move &move) -> void;
-    auto resetEnPassant(const Move &move) -> void;
-    auto resetCastlingRights(const Move &move) -> void;
 };
 
 } // namespace chess_core
