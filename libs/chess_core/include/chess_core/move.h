@@ -31,7 +31,7 @@ enum class CastlingDirection {
  */
 class Move {
 public:
-    static constexpr auto normal_move(
+    static constexpr auto general_move(
         const Square &source, const Square &target, bool is_capture = false, bool is_en_passant = false, std::optional<PieceType> promoted = std::nullopt
     ) -> Move {
         return Move{source, target, is_capture, is_en_passant, promoted};
@@ -42,6 +42,9 @@ public:
     }
 
     static constexpr auto pawn_double_step(const Square &source, const Square &target) -> Move { return Move(source, target, false, false, std::nullopt, true); }
+    static constexpr auto promotion_move(const Square &source, const Square &target, PieceType promoted, bool is_capture = false) -> Move {
+        return general_move(source, target, is_capture, false, promoted);
+    }
 
     auto operator==(const Move &rhs) const -> bool { return m_data == rhs.m_data; }
 
