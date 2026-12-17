@@ -34,6 +34,13 @@ private:
     auto encode_source(const Square &square) { m_data = (m_data & ~SquareMask) | square.index(); }
     auto encode_target(const Square &square) { m_data = static_cast<std::uint16_t>((m_data & ~(SquareMask << SquareSize)) | (square.index() << SquareSize)); }
 public:
+    Move() = default;
+    Move(const Move &) = default;
+    auto operator=(const Move &) -> Move & = default;
+    Move(Move &&) = default;
+    auto operator=(Move &&) -> Move & = default;
+    ~Move() = default;
+
     static constexpr auto general_move(
         const Square &source, const Square &target, bool is_capture = false, bool is_en_passant = false, std::optional<PieceType> promoted = std::nullopt
     ) -> Move {
