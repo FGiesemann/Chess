@@ -10,65 +10,25 @@
 using namespace chess_core;
 
 TEST_CASE("Core.Data.Move.Comparison", "[Move][Compare]") {
-    Move m1{
-        .from = Square::E2,
-        .to = Square::E4,
-        .piece = Piece::WhitePawn,
-        .captured{},
-        .capturing_en_passant{false},
-        .promoted{},
-        .castling_rights_before{CastlingRights::all()},
-        .halfmove_clock_before = 0,
-        .en_passant_target_before{}
-    };
-    Move m1_p{
-        .from = Square::E2,
-        .to = Square::E4,
-        .piece = Piece::BlackPawn,
-        .captured{},
-        .capturing_en_passant{false},
-        .promoted{},
-        .castling_rights_before{CastlingRights::all()},
-        .halfmove_clock_before = 0,
-        .en_passant_target_before{}
-    };
-    Move m2{
-        .from = Square::E2,
-        .to = Square::E4,
-        .piece = Piece::WhitePawn,
-        .captured{},
-        .capturing_en_passant{false},
-        .promoted{},
-        .castling_rights_before{CastlingRights::all()},
-        .halfmove_clock_before = 0,
-        .en_passant_target_before{}
-    };
+    Move m1 = Move::pawn_double_step(Square::E2, Square::E4);
+    Move m2 = Move::pawn_double_step(Square::E2, Square::E4);
 
     CHECK(is_moving_same_piece(m1, m2));
 
-    m1.from = Square::A1;
+    m1.set_source(Square::A1);
     CHECK_FALSE(is_moving_same_piece(m1, m2));
 
-    m1.from = Square::E2;
-    m2.to = Square::F3;
+    m1.set_source(Square::E2);
+    m2.set_target(Square::F3);
     CHECK_FALSE(is_moving_same_piece(m1, m2));
 
-    m2.to = Square::E4;
-    CHECK_FALSE(is_moving_same_piece(m1_p, m2));
-
-    m2.captured = Piece::BlackPawn;
+    m2.set_capture();
     CHECK_FALSE(is_moving_same_piece(m1, m2));
 
-    m1.captured = Piece::BlackPawn;
-    m1.capturing_en_passant = true;
+    m1.set_capture();
+    m1.set_en_passant_capture();
     CHECK_FALSE(is_moving_same_piece(m1, m2));
 
-    m2.capturing_en_passant = true;
-    CHECK(is_moving_same_piece(m1, m2));
-
-    m1.halfmove_clock_before = 45;
-    CHECK(is_moving_same_piece(m1, m2));
-
-    m2.en_passant_target_before = Square::G2;
+    m2.set_en_passant_capture();
     CHECK(is_moving_same_piece(m1, m2));
 }

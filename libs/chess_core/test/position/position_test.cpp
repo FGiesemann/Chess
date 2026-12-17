@@ -85,11 +85,11 @@ TEST_CASE("Core.Position.Bitboard.King in Check", "[Position]") {
     CHECK(position.is_king_in_check(Color::White));
     CHECK(position.is_king_in_check(Color::Black));
 
-    position.make_move(Move{.from = Square::G2, .to = Square::F3, .piece = Piece::WhitePawn, .captured = Piece::BlackKnight});
+    position.make_move(Move::general_move(Square::G2, Square::F3, true));
     CHECK_FALSE(position.is_king_in_check(Color::White));
     CHECK(position.is_king_in_check(Color::Black));
 
-    position.make_move(Move{.from = Square::B7, .to = Square::B6, .piece = Piece::BlackPawn});
+    position.make_move(Move::general_move(Square::B7, Square::B6));
     CHECK_FALSE(position.is_king_in_check(Color::White));
     CHECK_FALSE(position.is_king_in_check(Color::Black));
 }

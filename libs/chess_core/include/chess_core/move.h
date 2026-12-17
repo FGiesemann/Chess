@@ -30,6 +30,9 @@ enum class CastlingDirection {
  * game position before the move, so that the move can easily be reversed.
  */
 class Move {
+private:
+    auto encode_source(const Square &square) { m_data = (m_data & ~SquareMask) | square.index(); }
+    auto encode_target(const Square &square) { m_data = static_cast<std::uint16_t>((m_data & ~(SquareMask << SquareSize)) | (square.index() << SquareSize)); }
 public:
     static constexpr auto general_move(
         const Square &source, const Square &target, bool is_capture = false, bool is_en_passant = false, std::optional<PieceType> promoted = std::nullopt
@@ -49,10 +52,16 @@ public:
     auto operator==(const Move &rhs) const -> bool { return m_data == rhs.m_data; }
 
     [[nodiscard]] auto source() const -> Square { return Square{static_cast<uint8_t>(m_data & SquareMask)}; }
+    auto set_source(const Square &square) -> void { encode_source(square); }
     [[nodiscard]] auto target() const -> Square { return Square{static_cast<std::uint8_t>((m_data >> SquareSize) & SquareMask)}; }
+    auto set_target(const Square &square) -> void { encode_target(square); }
 
     [[nodiscard]] auto is_capture() const -> bool { return (m_data & CaptureFlag) != 0; }
+    auto set_capture() -> void { m_data |= CaptureFlag; }
+    auto clear_capture() -> void { m_data &= ~(CaptureFlag | (EnPassantCode << CodeShift)); }
     [[nodiscard]] auto is_en_passant_capture() const -> bool { return code() == EnPassantCode; }
+    auto set_en_passant_capture() -> void { m_data |= (CaptureFlag | (EnPassantCode << CodeShift)); }
+    auto clear_en_passant_capture() -> void { m_data &= ~(EnPassantCode << CodeShift); }
     [[nodiscard]] auto is_pawn_double_step() const -> bool { return code() == PawnDoubleStepCode; }
     [[nodiscard]] auto is_castling() const -> bool { return code() == KingsideCastlingCode || code() == QueensideCastlingCode; }
     [[nodiscard]] auto is_promotion() const -> bool { return (m_data & PromotionFlag) != 0; }
@@ -64,6 +73,7 @@ public:
         }
         return CastlingDirection::QueensideCastling;
     }
+    [[nodiscard]] auto fields() const -> std::uint16_t { return m_data & FieldMask; }
 private:
     static constexpr int WordLength{sizeof(std::uint16_t) * 8};
     static constexpr int CodeLength{4};
@@ -74,6 +84,7 @@ private:
     [[nodiscard]] auto code() const -> std::uint16_t { return m_data >> CodeShift; }
 
     static constexpr std::uint16_t SquareMask{0b0000'0000'0011'1111};
+    static constexpr std::uint16_t FieldMask{0b0000'1111'1111'1111};
 
     static constexpr std::uint16_t PawnDoubleStepCode{0b0001};
     static constexpr std::uint16_t KingsideCastlingCode{0b0010};
@@ -84,9 +95,6 @@ private:
     static constexpr std::uint16_t PromotionFlag{0b1000'0000'0000'0000};
 
     std::uint16_t m_data{0};
-
-    auto encode_source(const Square &square) { m_data = (m_data & ~SquareMask) | square.index(); }
-    auto encode_target(const Square &square) { m_data = static_cast<std::uint16_t>((m_data & ~(SquareMask << SquareSize)) | (square.index() << SquareSize)); }
 
     constexpr Move(const Square &source, const Square &target, bool is_capture, bool is_en_passant, std::optional<PieceType> promoted, bool is_pawn_double_step = false) {
         encode_source(source);
@@ -135,16 +143,18 @@ auto to_string(const Move &move) -> std::string;
  *
  * Two moves are considered equal by this function, if they
  *   - have the same starting and target squares,
- *   - move the same piece (type and color),
- *   - capture the same piece (type and color),
+ *   - are both captures or both not captures,
  *   - are both en passant or both not en passant,
  *   - are both castling moves or both not castling moves.
- * Promotions and changes in halfmove clock or castling rights are ignored.
+ * Promotions are ignored.
  * \param move1 The first move to compare.
  * \param move2 The second move to compare.
  * \return If the moves are equal according to the criteria above.
  */
-auto is_moving_same_piece(const Move &move1, const Move &move2) -> bool;
+auto is_moving_same_piece(const Move &move1, const Move &move2) -> bool {
+    return move1.fields() == move2.fields() && move1.is_capture() == move2.is_capture() && move1.is_en_passant_capture() == move2.is_en_passant_capture() &&
+           move1.is_castling() == move2.is_castling() && move1.castling_direction() == move2.castling_direction();
+}
 
 /**
  * \brief Partial comparison of two moves with check for promotion.
@@ -154,10 +164,12 @@ auto is_moving_same_piece(const Move &move1, const Move &move2) -> bool;
  * the given piece.
  * \param move1 The first move to compare.
  * \param move2 The second move to compare.
- * \param promoted The promoted piece.
+ * \param promoted The promoted piece type.
  * \return If the moves are equal according to the criteria above.
  */
-auto is_moving_same_piece_and_promotes(const Move &move1, const Move &move2, Piece promoted) -> bool;
+auto is_moving_same_piece_and_promotes(const Move &move1, const Move &move2, PieceType promoted) -> bool {
+    return is_moving_same_piece(move1, move2) && move1.is_promotion() && move1.promotion_type() == promoted;
+}
 
 /**
  * \brief Function object to compare moves.
