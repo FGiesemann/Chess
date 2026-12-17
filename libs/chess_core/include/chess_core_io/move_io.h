@@ -14,7 +14,6 @@
 namespace chess_core {
 
 auto operator<<(std::ostream &os, const Move &move) -> std::ostream &;
-auto write_move_constructor(std::ostream &os, const Move &move) -> std::ostream &;
 auto operator<<(std::ostream &os, const MoveList &moves) -> std::ostream &;
 
 } // namespace chess_core

@@ -120,7 +120,7 @@ auto Bitboard::make_move(const Move &move) -> MoveInfo {
     MoveInfo info{move, get_piece(move.source())};
     toggle_piece(info.moving_piece, move.source());
     if (move.is_capture()) {
-        const auto captured_square = move.is_en_passant_capture() ? Square{move.target().file(), move.source().rank()} : move.target();
+        const auto captured_square = move.capture_target();
         info.captured_piece = get_piece(captured_square);
         toggle_piece(info.captured_piece, captured_square);
     }
@@ -155,8 +155,7 @@ auto Bitboard::unmake_move(const MoveInfo &info) -> void {
 
     // put captured piece back
     if (move.is_capture()) {
-        const auto captured_square = move.is_en_passant_capture() ? Square{move.target().file(), move.source().rank()} : move.target();
-        toggle_piece(info.captured_piece, captured_square);
+        toggle_piece(info.captured_piece, move.capture_target());
     }
 
     if (move.is_castling()) {

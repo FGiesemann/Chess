@@ -82,6 +82,8 @@ constexpr auto piece_type_from_index(std::size_t index) noexcept -> PieceType {
  */
 auto piece_type_from_char(char letter) noexcept -> PieceType;
 
+auto piece_type_char(PieceType type) -> char;
+
 /**
  * \brief Color of a piece or player.
  */
