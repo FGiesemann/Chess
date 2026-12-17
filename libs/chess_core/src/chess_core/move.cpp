@@ -13,9 +13,9 @@ namespace chess_core {
 
 auto to_string(const Move &move) -> std::string {
     std::stringstream sstr;
-    sstr << move.source().file().name() << move.source().rank().rank;
+    sstr << move.source().file().name() << move.source().rank().rank + 1;
     sstr << (move.is_capture() ? 'x' : '-');
-    sstr << move.target().file().name() << move.target().rank().rank;
+    sstr << move.target().file().name() << move.target().rank().rank + 1;
     if (move.is_promotion()) {
         sstr << "=" << piece_type_char(move.promotion_type());
     }
@@ -31,14 +31,14 @@ auto to_string(const Move &move, const Bitboard &board) -> std::string {
     if (moving_piece.type() != PieceType::Pawn) {
         sstr << moving_piece.piece_char_colorless();
     }
-    sstr << move.source().file().name() << move.source().rank().rank;
+    sstr << move.source().file().name() << move.source().rank().rank + 1;
     if (move.is_capture()) {
         const auto captured_piece = board.get_piece(move.capture_target());
         sstr << 'x' << captured_piece.piece_char_colorless();
     } else {
         sstr << "-";
     }
-    sstr << move.target().file().name() << move.target().rank().rank;
+    sstr << move.target().file().name() << move.target().rank().rank + 1;
     if (move.is_promotion()) {
         sstr << "=" << piece_type_char(move.promotion_type());
     }

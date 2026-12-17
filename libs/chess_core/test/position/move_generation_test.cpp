@@ -24,7 +24,7 @@ TEST_CASE("Core.Position.Bitboard.MoveGeneration (1)", "[Position][MoveGeneratio
     CHECK(move_list_contains(moves, Move::general_move(Square::C6, Square::A5)));
     CHECK(move_list_contains(moves, Move::general_move(Square::C6, Square::B4)));
     CHECK(move_list_contains(moves, Move::general_move(Square::C6, Square::D4)));
-    CHECK(move_list_contains(moves, Move::general_move(Square::D1, Square::A1)));
+    CHECK(move_list_contains(moves, Move::general_move(Square::D1, Square::A1, true)));
     CHECK(move_list_contains(moves, Move::general_move(Square::D1, Square::B1)));
     CHECK(move_list_contains(moves, Move::general_move(Square::D1, Square::C1)));
     CHECK(move_list_contains(moves, Move::general_move(Square::D1, Square::E1)));
@@ -32,7 +32,7 @@ TEST_CASE("Core.Position.Bitboard.MoveGeneration (1)", "[Position][MoveGeneratio
     CHECK(move_list_contains(moves, Move::general_move(Square::G1, Square::G2)));
     CHECK(move_list_contains(moves, Move::general_move(Square::G1, Square::H2)));
     CHECK(move_list_contains(moves, Move::general_move(Square::G1, Square::H1)));
-    CHECK(move_list_contains(moves, Move::general_move(Square::H3, Square::D7)));
+    CHECK(move_list_contains(moves, Move::general_move(Square::H3, Square::D7, true)));
     CHECK(move_list_contains(moves, Move::general_move(Square::H3, Square::E6)));
     CHECK(move_list_contains(moves, Move::general_move(Square::H3, Square::F5)));
     CHECK(move_list_contains(moves, Move::general_move(Square::H3, Square::G4)));
@@ -107,7 +107,7 @@ TEST_CASE("Core.Position.Bitboard.MoveGeneration (2)", "[Position][MoveGeneratio
 
     CHECK_FALSE(move_list_contains(moves, Move::general_move(Square::E8, Square::B8)));
     CHECK_FALSE(move_list_contains(moves, Move::general_move(Square::E8, Square::C7)));
-    CHECK_FALSE(move_list_contains(moves, Move::general_move(Square::E8, Square::D8)));
+    CHECK_FALSE(move_list_contains(moves, Move::general_move(Square::E8, Square::D8, true)));
 
     CHECK_FALSE(move_list_contains(moves, Move::general_move(Square::C6, Square::A8)));
     CHECK_FALSE(move_list_contains(moves, Move::general_move(Square::C6, Square::B7)));
