@@ -12,11 +12,11 @@ namespace chess_core {
 auto Position::make_move(const Move &move) -> PositionMoveInfo {
     const auto prev_state = state();
     move_piece_hash(move);
-    const auto move_info = m_board.make_move(move);
     updateFullmoveNumber();
     updateHalfmoveClock(move);
     updateEnPassant(move);
     updateCastlingRights(move);
+    const auto move_info = m_board.make_move(move);
     m_state.side_to_move = other_color(m_state.side_to_move);
     m_hash.swap_side();
     return PositionMoveInfo{.move_info = move_info, .state = prev_state};
@@ -60,7 +60,7 @@ auto Position::updateHalfmoveClock(const Move &move) -> void {
 }
 
 auto Position::updateEnPassant(const Move &move) -> void {
-    if (m_board.get_piece(move.source()).type() == PieceType::Pawn && move.is_pawn_double_step()) {
+    if (move.is_pawn_double_step()) {
         if (move.source().rank().rank > move.target().rank().rank) {
             m_state.en_passant_target = Square{File{move.source().file().file}, Rank{move.source().rank().rank - 1}};
         } else {
@@ -116,7 +116,16 @@ auto Position::updateCastlingRights(const Move &move) -> void {
 auto Position::unmake_move(const PositionMoveInfo &info) -> void {
     unmove_piece_hash(info.move_info);
     m_board.unmake_move(info.move_info);
+    if (m_state.en_passant_target.valid()) {
+        m_hash.clear_enpassant(m_state.en_passant_target.file());
+    }
+    if (m_state.castling_rights != info.state.castling_rights) {
+        m_hash.switch_castling(m_state.castling_rights, info.state.castling_rights);
+    }
     m_state = info.state;
+    if (m_state.en_passant_target.valid()) {
+        m_hash.set_enpassant(m_state.en_passant_target.file());
+    }
     m_hash.swap_side();
 }
 
@@ -133,10 +142,8 @@ auto Position::unmove_piece_hash(const MoveInfo &info) -> void {
     }
     if (move.is_castling()) {
         if (move.castling_direction() == CastlingDirection::KingsideCastling) {
-            // Kingside castling
             m_hash.move_piece(Piece{PieceType::Rook, info.moving_piece.color()}, Square{File{'F'}, move.source().rank()}, Square{File{'H'}, move.source().rank()});
         } else {
-            // Queenside castling
             m_hash.move_piece(Piece{PieceType::Rook, info.moving_piece.color()}, Square{File{'D'}, move.source().rank()}, Square{File{'A'}, move.source().rank()});
         }
     }

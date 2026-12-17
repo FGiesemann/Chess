@@ -122,7 +122,7 @@ TEST_CASE("Core.Bitboard.Bitboard.UnmakeMove.Sequence", "[Bitboard][UnmakeMove]"
     Move m4 = Move::general_move(Square::E8, Square::D7);
     Move m5 = Move::general_move(Square::G1, Square::F3);
     Move m6 = Move::general_move(Square::D5, Square::C4, true);
-    Move m7 = Move::general_move(Square::E1, Square::G1);
+    Move m7 = Move::castling_move(Square::E1, Square::G1, CastlingDirection::KingsideCastling);
     const auto mi1 = board.make_move(m1);
     const auto mi2 = board.make_move(m2);
     const auto mi3 = board.make_move(m3);

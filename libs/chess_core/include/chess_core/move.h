@@ -66,7 +66,7 @@ public:
     [[nodiscard]] auto is_pawn_double_step() const -> bool { return code() == PawnDoubleStepCode; }
     [[nodiscard]] auto is_castling() const -> bool { return code() == KingsideCastlingCode || code() == QueensideCastlingCode; }
     [[nodiscard]] auto is_promotion() const -> bool { return (m_data & PromotionFlag) != 0; }
-    [[nodiscard]] auto promotion_type() const -> PieceType { return static_cast<PieceType>(code() & PromotionPieceMask); }
+    [[nodiscard]] auto promotion_type() const -> PieceType { return static_cast<PieceType>((code() & PromotionPieceMask) + 1); }
     [[nodiscard]] auto promotion_piece(const Color &color) const -> Piece { return Piece{promotion_type(), color}; }
     [[nodiscard]] auto castling_direction() const -> CastlingDirection {
         if (code() == KingsideCastlingCode) {
@@ -128,9 +128,9 @@ private:
 };
 
 struct MoveInfo {
-    explicit MoveInfo(Move move) : move{move} {}
-    MoveInfo(Move move, Piece piece) : move{move}, moving_piece{piece} {}
-    MoveInfo(Move move, Piece piece, Piece captured) : move{move}, moving_piece{piece}, captured_piece{captured} {}
+    explicit MoveInfo(Move m) : move{m} {}
+    MoveInfo(Move m, Piece piece) : move{m}, moving_piece{piece} {}
+    MoveInfo(Move m, Piece piece, Piece captured) : move{m}, moving_piece{piece}, captured_piece{captured} {}
 
     Move move;
     Piece moving_piece{Piece::None};

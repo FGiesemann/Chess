@@ -45,7 +45,7 @@ TEST_CASE("Core.Bitboard.Bitboard.MakeMove.General", "[Bitboard][MakeMove]") {
     CHECK(board.get_piece(Square::D5) == Piece::None);
     CHECK(board.get_piece(Square::C4) == Piece::BlackPawn);
 
-    Move m7 = Move::general_move(Square::E1, Square::G1);
+    Move m7 = Move::castling_move(Square::E1, Square::G1, CastlingDirection::KingsideCastling);
     board.make_move(m7);
     CHECK(board.get_piece(Square::E1) == Piece::None);
     CHECK(board.get_piece(Square::G1) == Piece::WhiteKing);

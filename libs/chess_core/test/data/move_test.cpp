@@ -29,6 +29,7 @@ TEST_CASE("Core.Data.Move.Comparison", "[Move][Compare]") {
     m1.set_en_passant_capture();
     CHECK_FALSE(is_moving_same_piece(m1, m2));
 
+    m1.set_target(Square::F3);
     m2.set_en_passant_capture();
     CHECK(is_moving_same_piece(m1, m2));
 }

@@ -6,6 +6,7 @@
 #include <catch2/catch_all.hpp>
 
 #include "chess_core/bitboard.h"
+#include "chess_core/move.h"
 #include "chess_core/position.h"
 
 using namespace chess_core;
@@ -88,7 +89,7 @@ TEST_CASE("Core.Position.MakeMove", "[Position][MakeMove]") {
     CHECK(position.halfmove_clock() == 0);
     CHECK(position.fullmove_number() == 4);
 
-    Move m7 = Move::general_move(Square::E1, Square::G1);
+    Move m7 = Move::castling_move(Square::E1, Square::G1, CastlingDirection::KingsideCastling);
 
     position.make_move(m7);
     CHECK(position.board().get_piece(Square::E1) == Piece::None);

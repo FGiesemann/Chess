@@ -8,6 +8,8 @@
 #include "chess_core/move.h"
 #include "chess_core/position.h"
 
+#include <iostream>
+
 using namespace chess_core;
 
 namespace {
@@ -242,6 +244,7 @@ TEST_CASE("Core.Position.Hashing.UnmakeMove.Castling", "[position][zobrist]") {
 
     auto position1 = position_w;
     const auto move1 = find_move(position1.all_legal_moves(), Move::castling_move(Square::E1, Square::C1, CastlingDirection::QueensideCastling));
+    std::cout << "Move 1: " << to_string(move1) << '\n';
     const auto mi1 = position1.make_move(move1);
     position1.unmake_move(mi1);
     CHECK(position1.hash() == start_hash_w);
