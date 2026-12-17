@@ -49,6 +49,25 @@ auto piece_type_from_char(char letter) noexcept -> PieceType {
     }
 }
 
+auto piece_type_char(PieceType type) -> char {
+    switch (type) {
+    case PieceType::Pawn:
+        return 'P';
+    case PieceType::Rook:
+        return 'R';
+    case PieceType::Knight:
+        return 'N';
+    case PieceType::Bishop:
+        return 'B';
+    case PieceType::Queen:
+        return 'Q';
+    case PieceType::King:
+        return 'K';
+    default:
+        return '.';
+    }
+}
+
 auto to_string(Piece piece) noexcept -> std::string {
     return std::string{piece.piece_char()};
 }

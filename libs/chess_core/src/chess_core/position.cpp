@@ -24,7 +24,7 @@ auto Position::make_move(const Move &move) -> PositionMoveInfo {
 
 auto Position::move_piece_hash(const Move &move) -> void {
     if (move.is_capture()) {
-        const auto captured_square = move.is_en_passant_capture() ? Square{move.target().file(), move.source().rank()} : move.target();
+        const auto captured_square = move.capture_target();
         m_hash.clear_piece(m_board.get_piece(captured_square), captured_square);
     }
     const auto moving_piece = m_board.get_piece(move.source());
@@ -129,11 +129,7 @@ auto Position::unmove_piece_hash(const MoveInfo &info) -> void {
         m_hash.move_piece(info.moving_piece, move.target(), move.source());
     }
     if (move.is_capture()) {
-        if (move.is_en_passant_capture()) {
-            m_hash.set_piece(info.captured_piece, Square{move.target().file(), move.source().rank()});
-        } else {
-            m_hash.set_piece(info.captured_piece, move.target());
-        }
+        m_hash.set_piece(info.captured_piece, move.capture_target());
     }
     if (move.is_castling()) {
         if (move.castling_direction() == CastlingDirection::KingsideCastling) {

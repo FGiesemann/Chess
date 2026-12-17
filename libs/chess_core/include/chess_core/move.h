@@ -55,6 +55,7 @@ public:
     auto set_source(const Square &square) -> void { encode_source(square); }
     [[nodiscard]] auto target() const -> Square { return Square{static_cast<std::uint8_t>((m_data >> SquareSize) & SquareMask)}; }
     auto set_target(const Square &square) -> void { encode_target(square); }
+    [[nodiscard]] auto capture_target() const -> Square { return is_en_passant_capture() ? Square{target().file(), source().rank()} : target(); }
 
     [[nodiscard]] auto is_capture() const -> bool { return (m_data & CaptureFlag) != 0; }
     auto set_capture() -> void { m_data |= CaptureFlag; }
@@ -136,7 +137,9 @@ struct MoveInfo {
     Piece captured_piece{Piece::None};
 };
 
+class Bitboard;
 auto to_string(const Move &move) -> std::string;
+auto to_string(const Move &move, const Bitboard &board) -> std::string;
 
 /**
  * \brief Partial comparison of two moves.
@@ -151,7 +154,7 @@ auto to_string(const Move &move) -> std::string;
  * \param move2 The second move to compare.
  * \return If the moves are equal according to the criteria above.
  */
-auto is_moving_same_piece(const Move &move1, const Move &move2) -> bool {
+inline auto is_moving_same_piece(const Move &move1, const Move &move2) -> bool {
     return move1.fields() == move2.fields() && move1.is_capture() == move2.is_capture() && move1.is_en_passant_capture() == move2.is_en_passant_capture() &&
            move1.is_castling() == move2.is_castling() && move1.castling_direction() == move2.castling_direction();
 }
@@ -167,7 +170,7 @@ auto is_moving_same_piece(const Move &move1, const Move &move2) -> bool {
  * \param promoted The promoted piece type.
  * \return If the moves are equal according to the criteria above.
  */
-auto is_moving_same_piece_and_promotes(const Move &move1, const Move &move2, PieceType promoted) -> bool {
+inline auto is_moving_same_piece_and_promotes(const Move &move1, const Move &move2, PieceType promoted) -> bool {
     return is_moving_same_piece(move1, move2) && move1.is_promotion() && move1.promotion_type() == promoted;
 }
 
@@ -208,7 +211,7 @@ struct PromotionMoveCompare {
      *
      * \param promoted_piece The promoted piece.
      */
-    PromotionMoveCompare(Piece promoted_piece) : promoted{promoted_piece} {}
+    PromotionMoveCompare(PieceType promoted_piece) : promoted{promoted_piece} {}
 
     /**
      * \brief Comparison of two moves.
@@ -221,7 +224,7 @@ struct PromotionMoveCompare {
      */
     auto operator()(const Move &move1, const Move &move2) const -> bool;
 
-    Piece promoted; ///< The promoted piece.
+    PieceType promoted; ///< The promoted piece.
 };
 
 /**
