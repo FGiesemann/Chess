@@ -106,11 +106,11 @@ TEST_CASE("Game.PGN.Parser.Simple Linear Game", "[pgn]") {
     const auto &game = opt_game.value();
 
     CHECK(count_ply_on_mainline(game) == 7);
-    check_move(game, mainline(1), Move{.from = Square::E2, .to = Square::E4, .piece = Piece::WhitePawn});
-    check_move(game, mainline(2), Move{.from = Square::E7, .to = Square::E5, .piece = Piece::BlackPawn});
-    check_move(game, mainline(3), Move{.from = Square::G1, .to = Square::F3, .piece = Piece::WhiteKnight});
-    check_move(game, mainline(4), Move{.from = Square::B8, .to = Square::C6, .piece = Piece::BlackKnight});
-    check_move(game, mainline(7), Move{.from = Square::B5, .to = Square::A4, .piece = Piece::WhiteBishop});
+    check_move(game, mainline(1), Move::pawn_double_step(Square::E2, Square::E4));
+    check_move(game, mainline(2), Move::pawn_double_step(Square::E7, Square::E5));
+    check_move(game, mainline(3), Move::general_move(Square::G1, Square::F3));
+    check_move(game, mainline(4), Move::general_move(Square::B8, Square::C6));
+    check_move(game, mainline(7), Move::general_move(Square::B5, Square::A4));
     CHECK(has_no_following_move(game, mainline(7)));
 }
 
@@ -135,15 +135,15 @@ his Queen Bishop.} 8...exd5 9. Bd3 Bb7 10. O-O c5 1-0)";
     const auto &game = opt_game.value();
 
     CHECK(count_ply_on_mainline(game) == 20);
-    check_move(game, mainline(1), Move{.from = Square::D2, .to = Square::D4, .piece = Piece::WhitePawn});
-    check_move(game, mainline(2), Move{.from = Square::D7, .to = Square::D5, .piece = Piece::BlackPawn});
-    check_move(game, mainline(7), Move{.from = Square::C1, .to = Square::G5, .piece = Piece::WhiteBishop});
-    check_move(game, mainline(8), Move{.from = Square::F8, .to = Square::E7, .piece = Piece::BlackBishop});
-    check_move(game, mainline(12), Move{.from = Square::E8, .to = Square::G8, .piece = Piece::BlackKing});
-    check_move(game, mainline(14), Move{.from = Square::B7, .to = Square::B6, .piece = Piece::BlackPawn});
-    check_move(game, mainline(15), Move{.from = Square::C4, .to = Square::D5, .piece = Piece::WhitePawn, .captured = Piece::BlackPawn});
-    check_move(game, mainline(16), Move{.from = Square::E6, .to = Square::D5, .piece = Piece::BlackPawn, .captured = Piece::WhitePawn});
-    check_move(game, mainline(20), Move{.from = Square::C7, .to = Square::C5, .piece = Piece::BlackPawn});
+    check_move(game, mainline(1), Move::pawn_double_step(Square::D2, Square::D4));
+    check_move(game, mainline(2), Move::pawn_double_step(Square::D7, Square::D5));
+    check_move(game, mainline(7), Move::general_move(Square::C1, Square::G5));
+    check_move(game, mainline(8), Move::general_move(Square::F8, Square::E7));
+    check_move(game, mainline(12), Move::general_move(Square::E8, Square::G8));
+    check_move(game, mainline(14), Move::general_move(Square::B7, Square::B6));
+    check_move(game, mainline(15), Move::general_move(Square::C4, Square::D5, true));
+    check_move(game, mainline(16), Move::general_move(Square::E6, Square::D5, true));
+    check_move(game, mainline(20), Move::pawn_double_step(Square::C7, Square::C5));
 }
 
 TEST_CASE("Game.PGN.Parser.Game with NAG", "[pgn]") {
@@ -167,12 +167,12 @@ is in his favour (as he can immediately occupy it) - Alekhine} 1-0
     const auto &game = opt_game.value();
 
     CHECK(count_ply_on_mainline(game) == 17);
-    check_move(game, mainline(3), Move{.from = Square::G1, .to = Square::F3, .piece = Piece::WhiteKnight});
-    check_move(game, mainline(4), Move{.from = Square::B8, .to = Square::C6, .piece = Piece::BlackKnight});
-    check_move(game, mainline(8), Move{.from = Square::G8, .to = Square::F6, .piece = Piece::BlackKnight});
-    check_move(game, mainline(9), Move{.from = Square::E1, .to = Square::G1, .piece = Piece::WhiteKing});
-    check_move(game, mainline(10), Move{.from = Square::F8, .to = Square::E7, .piece = Piece::BlackBishop});
-    check_move(game, mainline(11), Move{.from = Square::D1, .to = Square::E2, .piece = Piece::WhiteQueen});
+    check_move(game, mainline(3), Move::general_move(Square::G1, Square::F3));
+    check_move(game, mainline(4), Move::general_move(Square::B8, Square::C6));
+    check_move(game, mainline(8), Move::general_move(Square::G8, Square::F6));
+    check_move(game, mainline(9), Move::general_move(Square::E1, Square::G1));
+    check_move(game, mainline(10), Move::general_move(Square::F8, Square::E7));
+    check_move(game, mainline(11), Move::general_move(Square::D1, Square::E2));
 }
 
 TEST_CASE("Game.PGN.Parser.Alternative Start", "[pgn]") {
@@ -193,11 +193,11 @@ TEST_CASE("Game.PGN.Parser.Alternative Start", "[pgn]") {
     const auto &game = opt_game.value();
 
     CHECK(count_ply_on_mainline(game) == 9);
-    check_move(game, mainline(1), Move{.from = Square::F1, .to = Square::E1, .piece = Piece::WhiteRook});
-    check_move(game, mainline(2), Move{.from = Square::F8, .to = Square::D8, .piece = Piece::BlackRook});
-    check_move(game, mainline(7), Move{.from = Square::D1, .to = Square::C2, .piece = Piece::WhiteQueen});
-    check_move(game, mainline(8), Move{.from = Square::E5, .to = Square::D3, .piece = Piece::BlackKnight});
-    check_move(game, mainline(9), Move{.from = Square::E1, .to = Square::F1, .piece = Piece::WhiteRook});
+    check_move(game, mainline(1), Move::general_move(Square::F1, Square::E1));
+    check_move(game, mainline(2), Move::general_move(Square::F8, Square::D8));
+    check_move(game, mainline(7), Move::general_move(Square::D1, Square::C2));
+    check_move(game, mainline(8), Move::general_move(Square::E5, Square::D3));
+    check_move(game, mainline(9), Move::general_move(Square::E1, Square::F1));
 }
 
 TEST_CASE("Game.PGN.Parser.Game with RAV", "[pgn]") {
@@ -229,35 +229,35 @@ TEST_CASE("Game.PGN.Parser.Game with RAV", "[pgn]") {
     const auto &game = opt_game.value();
 
     CHECK(count_ply_on_mainline(game) == 38);
-    check_move(game, mainline(1), Move{.from = Square::D2, .to = Square::D4, .piece = Piece::WhitePawn});
-    check_move(game, mainline(17), Move{.from = Square::C1, .to = Square::D2, .piece = Piece::WhiteBishop});
-    check_move(game, mainline(18), Move{.from = Square::B8, .to = Square::C6, .piece = Piece::BlackKnight});
-    check_move(game, mainline(19), Move{.from = Square::F1, .to = Square::D3, .piece = Piece::WhiteBishop});
-    check_move(game, mainline(23), Move{.from = Square::D4, .to = Square::E5, .piece = Piece::WhitePawn, .captured = Piece::BlackPawn});
-    check_move(game, mainline(24), Move{.from = Square::C6, .to = Square::E5, .piece = Piece::BlackKnight, .captured = Piece::WhitePawn});
-    check_move(game, mainline(27), Move{.from = Square::D1, .to = Square::C1, .piece = Piece::WhiteQueen});
-    check_move(game, mainline(37), Move{.from = Square::D3, .to = Square::E4, .piece = Piece::WhiteBishop});
+    check_move(game, mainline(1), Move::pawn_double_step(Square::D2, Square::D4));
+    check_move(game, mainline(17), Move::general_move(Square::C1, Square::D2));
+    check_move(game, mainline(18), Move::general_move(Square::B8, Square::C6));
+    check_move(game, mainline(19), Move::general_move(Square::F1, Square::D3));
+    check_move(game, mainline(23), Move::general_move(Square::D4, Square::E5, true));
+    check_move(game, mainline(24), Move::general_move(Square::C6, Square::E5, true));
+    check_move(game, mainline(27), Move::general_move(Square::D1, Square::C1));
+    check_move(game, mainline(37), Move::general_move(Square::D3, Square::E4));
 
-    check_move(game, mainline(16) + var(1), Move{.from = Square::C3, .to = Square::C4, .piece = Piece::WhitePawn});
-    check_move(game, mainline(16) + var(1) + mainline(1), Move{.from = Square::D5, .to = Square::E7, .piece = Piece::BlackKnight});
-    check_move(game, mainline(16) + var(1) + mainline(7), Move{.from = Square::D8, .to = Square::A5, .piece = Piece::BlackQueen});
+    check_move(game, mainline(16) + var(1), Move::general_move(Square::C3, Square::C4));
+    check_move(game, mainline(16) + var(1) + mainline(1), Move::general_move(Square::D5, Square::E7));
+    check_move(game, mainline(16) + var(1) + mainline(7), Move::general_move(Square::D8, Square::A5));
     CHECK(has_no_following_move(game, mainline(16) + var(1) + mainline(7)));
 
-    check_move(game, mainline(22) + var(1), Move{.from = Square::E3, .to = Square::E4, .piece = Piece::WhitePawn});
-    check_move(game, mainline(22) + var(1) + mainline(7), Move{.from = Square::C6, .to = Square::E5, .piece = Piece::BlackKnight});
+    check_move(game, mainline(22) + var(1), Move::general_move(Square::E3, Square::E4));
+    check_move(game, mainline(22) + var(1) + mainline(7), Move::general_move(Square::C6, Square::E5));
     CHECK(has_no_following_move(game, mainline(22) + var(1) + mainline(7)));
 
-    check_move(game, mainline(22) + var(2), Move{.from = Square::G1, .to = Square::E2, .piece = Piece::WhiteKnight});
-    check_move(game, mainline(22) + var(2) + mainline(7), Move{.from = Square::H4, .to = Square::D4, .piece = Piece::BlackQueen, .captured = Piece::WhiteKnight});
+    check_move(game, mainline(22) + var(2), Move::general_move(Square::G1, Square::E2));
+    check_move(game, mainline(22) + var(2) + mainline(7), Move::general_move(Square::H4, Square::D4, true));
     CHECK(has_no_following_move(game, mainline(22) + var(2) + mainline(7)));
 
-    check_move(game, mainline(25) + var(1), Move{.from = Square::D5, .to = Square::F6, .piece = Piece::BlackKnight});
-    check_move(game, mainline(25) + var(1) + mainline(1), Move{.from = Square::D2, .to = Square::B4, .piece = Piece::WhiteBishop});
-    check_move(game, mainline(25) + var(1) + var(1), Move{.from = Square::D2, .to = Square::C3, .piece = Piece::WhiteBishop});
-    check_move(game, mainline(25) + var(1) + var(1) + mainline(5), Move{.from = Square::F7, .to = Square::F6, .piece = Piece::BlackPawn});
+    check_move(game, mainline(25) + var(1), Move::general_move(Square::D5, Square::F6));
+    check_move(game, mainline(25) + var(1) + mainline(1), Move::general_move(Square::D2, Square::B4));
+    check_move(game, mainline(25) + var(1) + var(1), Move::general_move(Square::D2, Square::C3));
+    check_move(game, mainline(25) + var(1) + var(1) + mainline(5), Move::general_move(Square::F7, Square::F6));
     CHECK(has_no_following_move(game, mainline(25) + var(1) + var(1) + mainline(5)));
-    check_move(game, mainline(25) + var(1) + var(2), Move{.from = Square::E4, .to = Square::C2, .piece = Piece::WhiteBishop});
-    check_move(game, mainline(25) + var(1) + var(2) + mainline(1), Move{.from = Square::E5, .to = Square::D3, .piece = Piece::BlackKnight});
+    check_move(game, mainline(25) + var(1) + var(2), Move::general_move(Square::E4, Square::C2));
+    check_move(game, mainline(25) + var(1) + var(2) + mainline(1), Move::general_move(Square::E5, Square::D3));
     CHECK(has_no_following_move(game, mainline(25) + var(1) + var(2) + mainline(1)));
 }
 

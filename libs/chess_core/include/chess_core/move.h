@@ -23,6 +23,10 @@ enum class CastlingDirection {
     QueensideCastling,
 };
 
+inline auto detect_castling_direction(const Square &source, const Square &target) -> CastlingDirection {
+    return source.file().file > target.file().file ? CastlingDirection::QueensideCastling : CastlingDirection::KingsideCastling;
+}
+
 /**
  * \brief Describes the move of a piece.
  *
@@ -50,6 +54,7 @@ public:
     static constexpr auto castling_move(const Square &source, const Square &target, CastlingDirection castling_direction) -> Move {
         return Move{source, target, castling_direction};
     }
+    static constexpr auto castling_move(const Square &source, const Square &target) -> Move { return castling_move(source, target, detect_castling_direction(source, target)); }
 
     static constexpr auto pawn_double_step(const Square &source, const Square &target) -> Move { return Move(source, target, false, false, std::nullopt, true); }
     static constexpr auto promotion_move(const Square &source, const Square &target, PieceType promoted, bool is_capture = false) -> Move {
@@ -148,6 +153,25 @@ class Bitboard;
 auto to_string(const Move &move) -> std::string;
 auto to_string(const Move &move, const Bitboard &board) -> std::string;
 
+struct FullMove {
+    Square source;
+    Square target;
+    Piece moving_piece;
+    Piece captured_piece{Piece::None};
+    Piece promoted_piece{Piece::None};
+    bool en_passant_capture{false};
+
+    [[nodiscard]] auto is_capture() const -> bool { return captured_piece != Piece::None; }
+    [[nodiscard]] auto is_promotion() const -> bool { return promoted_piece != Piece::None; }
+    [[nodiscard]] auto is_castling() const -> bool {
+        return moving_piece.type() == PieceType::King && (source.rank() == target.rank()) && std::abs(source.file().file - target.file().file) == 2;
+    }
+    [[nodiscard]] auto castling_direction() const -> CastlingDirection { return detect_castling_direction(source, target); }
+    [[nodiscard]] auto is_pawn_double_step() const -> bool {
+        return moving_piece.type() == PieceType::Pawn && (source.file() == target.file()) && std::abs(source.rank().rank - target.rank().rank) == 2;
+    }
+};
+
 /**
  * \brief Partial comparison of two moves.
  *
@@ -164,6 +188,11 @@ auto to_string(const Move &move, const Bitboard &board) -> std::string;
 inline auto is_moving_same_piece(const Move &move1, const Move &move2) -> bool {
     return move1.fields() == move2.fields() && move1.is_capture() == move2.is_capture() && move1.is_en_passant_capture() == move2.is_en_passant_capture() &&
            move1.is_castling() == move2.is_castling() && move1.castling_direction() == move2.castling_direction();
+}
+
+inline auto is_moving_same_piece(const FullMove &move1, const FullMove &move2) -> bool {
+    return move1.source == move2.source && move1.target == move2.target && move1.captured_piece == move2.captured_piece && move1.en_passant_capture == move2.en_passant_capture &&
+           move1.is_castling() == move2.is_castling() && (move1.is_castling() && move1.castling_direction() == move2.castling_direction());
 }
 
 /**
@@ -186,6 +215,7 @@ inline auto is_moving_same_piece_and_promotes(const Move &move1, const Move &mov
  *
  * Compares moves according to the is_moving_same_piece function.
  */
+template<typename MoveType>
 struct BasicMoveCompare {
     /**
      * \brief Comparison of two moves.
@@ -195,7 +225,7 @@ struct BasicMoveCompare {
      * \param move2 The second move to compare.
      * \return If the moves are equal according to the is_moving_same_piece function.
      */
-    auto operator()(const Move &move1, const Move &move2) const -> bool;
+    auto operator()(const MoveType &move1, const MoveType &move2) const -> bool { return is_moving_same_piece(move1, move2); }
 };
 
 /**
@@ -254,9 +284,9 @@ auto to_string(const MoveList &moves) -> std::string;
  * \param pred The predicate used to compare two moves.
  * \return If the list contains a move accurding to the comparison fucntion.
  */
-template<typename BinaryPred = BasicMoveCompare>
-auto move_list_contains(const MoveList &list, const Move &move, BinaryPred pred = BasicMoveCompare{}) -> bool {
-    return std::any_of(list.begin(), list.end(), [&move, &pred](const Move &candidate) -> bool { return pred(candidate, move); });
+template<typename ListT = MoveList, typename BinaryPred = BasicMoveCompare<typename ListT::value_type>>
+auto move_list_contains(const ListT &list, const typename ListT::value_type &move, BinaryPred pred = BasicMoveCompare<typename ListT::value_type>{}) -> bool {
+    return std::any_of(list.begin(), list.end(), [&move, &pred](const ListT::value_type &candidate) -> bool { return pred(candidate, move); });
 }
 
 /**
@@ -270,6 +300,14 @@ auto move_list_contains(const MoveList &list, const Move &move, BinaryPred pred 
  * \return If the list contains a move with all promotions.
  */
 auto move_list_contains_promotions(const MoveList &list, const Move &move) -> bool;
+
+auto full_move(const Move &move, const Bitboard &board) -> FullMove;
+
+auto move(const FullMove &full_move) -> Move;
+
+using FullMoveList = std::vector<FullMove>;
+
+auto full_move_list(const MoveList &moves, const Bitboard &board) -> FullMoveList;
 
 } // namespace chess_core
 
