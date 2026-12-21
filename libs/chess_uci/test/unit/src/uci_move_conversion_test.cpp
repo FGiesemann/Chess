@@ -25,9 +25,6 @@ auto check_unchecked_conversion(const UCIMove &move, const Position &position) -
     const auto &converted = converted_opt.value();
     auto reference = convert_move(move, position).value_or(Move{});
     CHECK(converted == reference);
-    CHECK(converted.castling_rights_before == reference.castling_rights_before);
-    CHECK(converted.halfmove_clock_before == reference.halfmove_clock_before);
-    CHECK(converted.en_passant_target_before == reference.en_passant_target_before);
 }
 
 } // namespace
@@ -35,11 +32,9 @@ auto check_unchecked_conversion(const UCIMove &move, const Position &position) -
 TEST_CASE("UCI.Move.Conversion.Full", "[move_conversion]") {
     const auto position = Position{FenString{"r3k3/pp4p1/2nb1q1r/8/1Pp3B1/4N3/4P1p1/RN1QK2R b KQq b3 0 1"}};
 
-    check_move_conversion(UCIMove{Square::D6, Square::H2}, Move{.from = Square::D6, .to = Square::H2, .piece = Piece::BlackBishop}, position);
-    check_move_conversion(UCIMove{Square::C6, Square::B4}, Move{.from = Square::C6, .to = Square::B4, .piece = Piece::BlackKnight, .captured{Piece::WhitePawn}}, position);
-    check_move_conversion(
-        UCIMove{Square::G2, Square::G1, PieceType::Queen}, Move{.from = Square::G2, .to = Square::G1, .piece = Piece::BlackPawn, .promoted{Piece::BlackQueen}}, position
-    );
+    check_move_conversion(UCIMove{Square::D6, Square::H2}, Move::general_move(Square::D6, Square::H2), position);
+    check_move_conversion(UCIMove{Square::C6, Square::B4}, Move::general_move(Square::C6, Square::B4, true), position);
+    check_move_conversion(UCIMove{Square::G2, Square::G1, PieceType::Queen}, Move::promotion_move(Square::G2, Square::G1, PieceType::Queen), position);
     CHECK_FALSE(convert_move(UCIMove{Square::E6, Square::E4}, position).has_value());
 }
 

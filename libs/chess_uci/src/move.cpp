@@ -42,25 +42,20 @@ auto convert_legal_move(const UCIMove &move, const chess_core::Position &positio
     if (piece == chess_core::Piece::None) {
         return {};
     }
-    result.from = move.from;
-    result.piece = piece;
-    result.to = move.to;
-    if (move.promotion_piece.has_value()) {
-        result.promoted = chess_core::Piece{move.promotion_piece.value(), position.side_to_move()};
-    }
+    result.set_source(move.from);
+    result.set_target(move.to);
     const auto captured_piece = board.get_piece(move.to);
     if (captured_piece != chess_core::Piece::None) {
-        result.captured = captured_piece;
+        result.set_capture();
     }
-    if (result.piece.type() == chess_core::PieceType::Pawn) {
+    if (board.get_piece(move.from).type() == chess_core::PieceType::Pawn) {
         if (move.from.file() != move.to.file() && captured_piece == chess_core::Piece::None) {
-            result.capturing_en_passant = true;
-            result.captured = board.get_piece(chess_core::Square{move.to.file(), move.from.rank()});
+            result.set_en_passant_capture();
         }
     }
-    result.halfmove_clock_before = position.halfmove_clock();
-    result.en_passant_target_before = position.en_passant_target();
-    result.castling_rights_before = position.castling_rights();
+    if (move.promotion_piece.has_value()) {
+        return chess_core::Move::promotion_move(move.from, move.to, move.promotion_piece.value());
+    }
     return result;
 }
 
@@ -101,8 +96,8 @@ auto parse_uci_move(const std::string &uci_str) -> std::expected<UCIMove, UCIPar
 }
 
 auto uci_move_matches(const UCIMove &uci_move, const chess_core::Move &move) -> bool {
-    return move.from == uci_move.from && move.to == uci_move.to &&
-           ((move.promoted.has_value() && move.promoted.value().type() == uci_move.promotion_piece) || (!move.promoted.has_value() && !uci_move.promotion_piece.has_value()));
+    return move.source() == uci_move.from && move.target() == uci_move.to &&
+           ((move.is_promotion() && move.promotion_type() == uci_move.promotion_piece) || (!move.is_promotion() && !uci_move.promotion_piece.has_value()));
 }
 
 auto match_move(const UCIMove &move, const chess_core::MoveList &moves) -> chess_core::MoveList {
