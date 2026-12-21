@@ -8,6 +8,7 @@
 
 #include <chess_core/position.h>
 
+#include "chess_core/bitboard.h"
 #include "chess_engine/config.h"
 #include "chess_engine/types.h"
 
@@ -37,7 +38,7 @@ public:
      * \param move The move to evaluate.
      * \return The score for the move.
      */
-    auto evaluate(const chess_core::Move &move) const -> Score;
+    auto evaluate(const chess_core::Move &move, const chess_core::Bitboard &board) const -> Score;
 
     /**
      * \brief Checks if the position is mate.
@@ -77,7 +78,7 @@ public:
      * \param move The move to evaluate.
      * \return The capturing score.
      */
-    auto get_capture_score(const chess_core::Move &move) const -> Score;
+    auto get_capture_score(const chess_core::Move &move, const chess_core::Bitboard &board) const -> Score;
 
     /**
      * \brief Get the score for a promoting pawn.
@@ -90,7 +91,7 @@ public:
      */
     auto get_promotion_score(const chess_core::Move &move) const -> Score;
 
-    auto get_piece_movement_score(const chess_core::Move &move) const -> Score;
+    auto get_piece_movement_score(const chess_core::Move &move, chess_core::Piece moving_piece) const -> Score;
 private:
     EvaluatorConfig m_config{};
 };

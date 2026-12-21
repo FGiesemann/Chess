@@ -134,8 +134,9 @@ public:
         m_engine.stop_search();
         const auto &evaluated_move = m_engine.best_move();
         const chess_uci::UCIMove move{
-            evaluated_move.move.from, evaluated_move.move.to,
-            evaluated_move.move.promoted.has_value() ? std::optional<chess_core::PieceType>{evaluated_move.move.promoted.value().type()} : std::nullopt
+            evaluated_move.move.source(),
+            evaluated_move.move.target(),
+            evaluated_move.move.is_promotion() ? std::optional<chess_core::PieceType>{evaluated_move.move.promotion_type()} : std::nullopt,
         };
         chess_uci::bestmove_info move_info{.bestmove = move, .pondermove = {}};
         log_uci_out_stream() << "best move " << to_string(move) << "; value " << evaluated_move.score.value;

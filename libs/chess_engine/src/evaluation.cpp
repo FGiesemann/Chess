@@ -4,6 +4,7 @@
  * ************************************************************************** */
 
 #include "chess_engine/evaluation.h"
+#include "chess_core/bitboard.h"
 
 namespace chess_engine {
 
@@ -21,16 +22,16 @@ auto Evaluator::evaluate(const chess_core::Position &position, chess_core::Color
     return score;
 }
 
-auto Evaluator::evaluate(const chess_core::Move &move) const -> Score {
+auto Evaluator::evaluate(const chess_core::Move &move, const chess_core::Bitboard &board) const -> Score {
     Score score{0};
     if (m_config.use_capture_bonus) {
-        score += get_capture_score(move);
+        score += get_capture_score(move, board);
     }
     if (m_config.use_promotion_bonus) {
         score += get_promotion_score(move);
     }
     if (m_config.use_piece_square_tables) {
-        score += get_piece_movement_score(move);
+        score += get_piece_movement_score(move, board.get_piece(move.source()));
     }
     return score;
 }
@@ -60,22 +61,23 @@ auto Evaluator::evaluate_pieces_on_squares(const chess_core::Position &position,
     return score;
 }
 
-auto Evaluator::get_capture_score(const chess_core::Move &move) const -> Score {
+auto Evaluator::get_capture_score(const chess_core::Move &move, const chess_core::Bitboard &board) const -> Score {
     if (move.is_capture()) {
-        return m_config.piece_value(move.captured.type());
+        const auto captured_piece = board.get_piece(move.capture_target());
+        return m_config.piece_value(captured_piece.type());
     }
     return Score{0};
 }
 
 auto Evaluator::get_promotion_score(const chess_core::Move &move) const -> Score {
-    if (move.is_pawn_promotion()) {
-        return m_config.pawn_promotion_score + m_config.piece_value(move.promoted.value().type()) - m_config.piece_value(chess_core::PieceType::Pawn);
+    if (move.is_promotion()) {
+        return m_config.pawn_promotion_score + m_config.piece_value(move.promotion_type()) - m_config.piece_value(chess_core::PieceType::Pawn);
     }
     return Score{0};
 }
 
-auto Evaluator::get_piece_movement_score(const chess_core::Move &move) const -> Score {
-    return m_config.piece_on_square_value(move.piece, move.to) - m_config.piece_on_square_value(move.piece, move.from);
+auto Evaluator::get_piece_movement_score(const chess_core::Move &move, chess_core::Piece moving_piece) const -> Score {
+    return m_config.piece_on_square_value(moving_piece, move.target()) - m_config.piece_on_square_value(moving_piece, move.source());
 }
 
 } // namespace chess_engine

@@ -39,7 +39,7 @@ TEST_CASE("Engine.UCIEngine.Construct Position.Single move", "[uci_engine]") {
 
     const auto constructed = chess_engine::construct_position(command);
     auto reference = Position::start_position();
-    reference.make_move(Move{.from = Square::E2, .to = Square::E4, .piece = Piece::WhitePawn});
+    reference.make_move(Move::pawn_double_step(Square::E2, Square::E4));
 
     CHECK(constructed.first == reference);
     REQUIRE(constructed.second.size() == 1);
@@ -58,9 +58,9 @@ TEST_CASE("Engine.UCIEngine.Construct Position.Multiple moves", "[uci_engine]") 
 
     const auto constructed = chess_engine::construct_position(command);
     auto reference = Position::start_position();
-    reference.make_move(Move{.from = Square::E2, .to = Square::E4, .piece = Piece::WhitePawn});
-    reference.make_move(Move{.from = Square::E7, .to = Square::E5, .piece = Piece::BlackPawn});
-    reference.make_move(Move{.from = Square::G1, .to = Square::F3, .piece = Piece::WhiteKnight});
+    reference.make_move(Move::pawn_double_step(Square::E2, Square::E4));
+    reference.make_move(Move::pawn_double_step(Square::E7, Square::E5));
+    reference.make_move(Move::general_move(Square::G1, Square::F3));
     CHECK(constructed.first == reference);
     REQUIRE(constructed.second.size() == 3);
     CHECK(constructed.second[0] == chess_uci::UCIMove{Square::E2, Square::E4});
