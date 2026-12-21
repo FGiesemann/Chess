@@ -5,7 +5,9 @@
 
 #include "chess_game/san.h"
 
+#include "chess_core/bitboard.h"
 #include "chess_core/piece.h"
+
 #include <ranges>
 #include <set>
 #include <sstream>
@@ -250,25 +252,26 @@ auto parse_castling_move(const std::string &san, chess_core::Color side_to_move,
     return suffix_err;
 }
 
-auto san_move_matches_any_piece_type(const SANMove &san_move, const chess_core::Move &move) -> bool {
-    if (san_move.target_square != move.to) {
+auto san_move_matches_any_piece_type(const SANMove &san_move, const chess_core::FullMove &move) -> bool {
+    if (san_move.target_square != move.target) {
         return false;
     }
-    if ((san_move.disambiguation_file.has_value() && san_move.disambiguation_file.value() != move.from.file()) ||
-        (san_move.disambiguation_rank.has_value() && san_move.disambiguation_rank.value() != move.from.rank())) {
+    if ((san_move.disambiguation_file.has_value() && san_move.disambiguation_file.value() != move.source.file()) ||
+        (san_move.disambiguation_rank.has_value() && san_move.disambiguation_rank.value() != move.source.rank())) {
         return false;
     }
-    if ((san_move.capturing && move.captured == chess_core::Piece::None) || (!san_move.capturing && move.captured != chess_core::Piece::None)) {
+    if ((san_move.capturing && !move.is_capture()) || (!san_move.capturing && move.is_capture())) {
         return false;
     }
-    if (move.promoted != san_move.promotion) {
+    if ((move.is_promotion() && (!san_move.promotion.has_value() || move.promoted_piece != san_move.promotion.value())) ||
+        (!move.is_promotion() && san_move.promotion.has_value())) {
         return false;
     }
     return true;
 }
 
-auto find_piece_moves_to_target(chess_core::Piece piece, chess_core::Square target, const chess_core::MoveList &moves) -> chess_core::MoveList {
-    return moves | std::views::filter([&piece, &target](const chess_core::Move &move) { return move.piece == piece && move.to == target; }) |
+auto find_piece_moves_to_target(chess_core::Piece piece, chess_core::Square target, const chess_core::MoveList &moves, const chess_core::Bitboard &board) -> chess_core::MoveList {
+    return moves | std::views::filter([&piece, &target, &board](const chess_core::Move &move) { return board.get_piece(move.source()) == piece && move.target() == target; }) |
            std::ranges::to<chess_core::MoveList>();
 }
 
@@ -279,19 +282,19 @@ auto determine_disambiguation(const chess_core::Move &move, const chess_core::Mo
     std::set<chess_core::Rank> ranks{};
 
     for (const auto &other_move : moves) {
-        files.insert(other_move.from.file());
-        ranks.insert(other_move.from.rank());
+        files.insert(other_move.source().file());
+        ranks.insert(other_move.source().rank());
     }
     if (files.size() == moves.size()) {
         // all files are different
-        return std::make_pair(move.from.file(), std::nullopt);
+        return std::make_pair(move.source().file(), std::nullopt);
     }
     if (ranks.size() == moves.size()) {
         // all ranks are different
-        return std::make_pair(std::nullopt, move.from.rank());
+        return std::make_pair(std::nullopt, move.source().rank());
     }
     // full disambiguation necessary
-    return std::make_pair(move.from.file(), move.from.rank());
+    return std::make_pair(move.source().file(), move.source().rank());
 }
 
 } // namespace
@@ -374,42 +377,43 @@ auto parse_san(const std::string &san, chess_core::Color side_to_move) -> std::e
     return move;
 }
 
-auto san_move_matches(const SANMove &san_move, const chess_core::Move &move) -> bool {
-    if (san_move.moving_piece != move.piece) {
+auto san_move_matches(const SANMove &san_move, const chess_core::FullMove &move) -> bool {
+    if (san_move.moving_piece != move.moving_piece) {
         return false;
     }
     return san_move_matches_any_piece_type(san_move, move);
 }
 
-auto match_move(const SANMove &san_move, const chess_core::MoveList &moves) -> chess_core::MoveList {
-    return moves | std::views::filter([&san_move](const chess_core::Move &move) { return san_move_matches(san_move, move); }) | std::ranges::to<chess_core::MoveList>();
+auto match_move(const SANMove &san_move, const chess_core::FullMoveList &moves) -> chess_core::FullMoveList {
+    return moves | std::views::filter([&san_move](const chess_core::FullMove &move) { return san_move_matches(san_move, move); }) | std::ranges::to<chess_core::FullMoveList>();
 }
 
-auto match_san_move_wildcard_piece_type(const SANMove &san_move, const chess_core::MoveList &moves) -> chess_core::MoveList {
-    return moves | std::views::filter([&san_move](const chess_core::Move &move) { return san_move_matches_any_piece_type(san_move, move); }) |
-           std::ranges::to<chess_core::MoveList>();
+auto match_san_move_wildcard_piece_type(const SANMove &san_move, const chess_core::FullMoveList &moves) -> chess_core::FullMoveList {
+    return moves | std::views::filter([&san_move](const chess_core::FullMove &move) { return san_move_matches_any_piece_type(san_move, move); }) |
+           std::ranges::to<chess_core::FullMoveList>();
 }
 
-auto generate_san_move(const chess_core::Move &move, const chess_core::MoveList &moves) -> std::optional<SANMove> {
+auto generate_san_move(const chess_core::Move &move, const chess_core::MoveList &moves, const chess_core::Bitboard &board) -> std::optional<SANMove> {
     std::stringstream san_string;
+    const auto moving_piece = board.get_piece(move.source());
     if (!chess_core::move_list_contains(moves, move, chess_core::FullMoveCompare{})) {
         return std::nullopt;
     }
     if (move.is_castling()) {
-        return SANMove{.san_string = (move.to.file() == chess_core::File{'c'}) ? "O-O-O" : "O-O", .moving_piece = move.piece, .target_square = move.to};
+        return SANMove{.san_string = (move.target().file() == chess_core::File{'c'}) ? "O-O-O" : "O-O", .moving_piece = moving_piece, .target_square = move.target()};
     }
-    const auto matching_moves = find_piece_moves_to_target(move.piece, move.to, moves);
+    const auto matching_moves = find_piece_moves_to_target(moving_piece, move.target(), moves, board);
     if (matching_moves.empty()) {
         return std::nullopt;
     }
     Disambiguation disambiguation{};
 
-    if (move.piece.type() != chess_core::PieceType::Pawn) {
-        san_string << move.piece.piece_char_colorless();
+    if (moving_piece.type() != chess_core::PieceType::Pawn) {
+        san_string << moving_piece.piece_char_colorless();
     }
-    if (move.piece.type() == chess_core::PieceType::Pawn) {
-        if (move.captured != chess_core::Piece::None) {
-            san_string << move.from.file().name();
+    if (moving_piece.type() == chess_core::PieceType::Pawn) {
+        if (move.is_capture()) {
+            san_string << move.source().file().name();
         }
     } else if (matching_moves.size() > 1) {
         disambiguation = determine_disambiguation(move, matching_moves);
@@ -420,21 +424,21 @@ auto generate_san_move(const chess_core::Move &move, const chess_core::MoveList 
             san_string << std::to_string(disambiguation.second.value().rank + 1);
         }
     }
-    if (move.captured != chess_core::Piece::None) {
+    if (move.is_capture()) {
         san_string << 'x';
     }
-    san_string << to_string(move.to);
-    if (move.promoted.has_value()) {
-        san_string << '=' << move.promoted.value().piece_char_colorless();
+    san_string << to_string(move.target());
+    if (move.is_promotion()) {
+        san_string << '=' << move.promotion_piece(moving_piece.color()).piece_char_colorless();
     }
     return SANMove{
         .san_string = san_string.str(),
-        .moving_piece = move.piece,
-        .target_square = move.to,
-        .capturing = move.captured != chess_core::Piece::None,
-        .promotion = move.promoted,
+        .moving_piece = moving_piece,
+        .target_square = move.target(),
+        .capturing = move.is_capture(),
+        .promotion = move.is_promotion() ? std::make_optional(move.promotion_piece(moving_piece.color())) : std::nullopt,
         .disambiguation_file = disambiguation.first,
-        .disambiguation_rank = disambiguation.second
+        .disambiguation_rank = disambiguation.second,
     };
 }
 

@@ -13,6 +13,7 @@
 
 #include "chess_core/move.h"
 #include "chess_core/piece.h"
+#include "chess_core/position_types.h"
 #include "chess_core/square.h"
 
 namespace chess_game {
@@ -24,12 +25,12 @@ namespace chess_game {
  * the move.
  */
 enum class SuffixAnnotation {
-    GoodMove,        ///< !
-    PoorMove,        ///< ?
-    VeryGoodMove,    ///< !!
-    VeryPoorMove,    ///< ??
-    SpeculativeMove, ///< !?
-    QuestionableMove ///< ?!
+    GoodMove,         ///< !
+    PoorMove,         ///< ?
+    VeryGoodMove,     ///< !!
+    VeryPoorMove,     ///< ??
+    SpeculativeMove,  ///< !?
+    QuestionableMove, ///< ?!
 };
 
 auto convert_to_nag(SuffixAnnotation annotation) -> int;
@@ -105,7 +106,7 @@ auto parse_san(const std::string &san, chess_core::Color side_to_move) -> std::e
  * \param move The move.
  * \return If the move can be described by the SAN move.
  */
-auto san_move_matches(const SANMove &san_move, const chess_core::Move &move) -> bool;
+auto san_move_matches(const SANMove &san_move, const chess_core::FullMove &move) -> bool;
 
 /**
  * \brief Match a move list against a SAN move.
@@ -115,7 +116,7 @@ auto san_move_matches(const SANMove &san_move, const chess_core::Move &move) -> 
  * \param moves The move list.
  * \return List of all matching moves.
  */
-auto match_move(const SANMove &san_move, const chess_core::MoveList &moves) -> chess_core::MoveList;
+auto match_move(const SANMove &san_move, const chess_core::FullMoveList &moves) -> chess_core::FullMoveList;
 
 /**
  * \brief Match a move list against a SAN move, ignoring the piece type.
@@ -125,7 +126,7 @@ auto match_move(const SANMove &san_move, const chess_core::MoveList &moves) -> c
  * \param moves The move list.
  * \return List of all matching moves.
  */
-auto match_san_move_wildcard_piece_type(const SANMove &san_move, const chess_core::MoveList &moves) -> chess_core::MoveList;
+auto match_san_move_wildcard_piece_type(const SANMove &san_move, const chess_core::FullMoveList &moves) -> chess_core::FullMoveList;
 
 /**
  * \brief Convert a move to a SAN move.
@@ -137,7 +138,7 @@ auto match_san_move_wildcard_piece_type(const SANMove &san_move, const chess_cor
  * \param moves A list of possible moves (where move should be included).
  * \return A SANMove describing the move.
  */
-auto generate_san_move(const chess_core::Move &move, const chess_core::MoveList &moves) -> std::optional<SANMove>;
+auto generate_san_move(const chess_core::Move &move, const chess_core::MoveList &moves, const chess_core::Bitboard &board) -> std::optional<SANMove>;
 
 } // namespace chess_game
 

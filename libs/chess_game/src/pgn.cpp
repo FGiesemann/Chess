@@ -441,9 +441,10 @@ auto PGNParser::find_legal_move(const SANMove &san_move) const -> chess_core::Mo
     if (legal_moves.empty()) {
         throw PGNError{PGNErrorType::IllegalMove, m_token.line, san_move.san_string};
     }
-    const auto matched_moves = match_move(san_move, legal_moves);
+    const auto full_legal_moves = full_move_list(legal_moves, current_game_line().position().board());
+    const auto matched_moves = match_move(san_move, full_legal_moves);
     if (matched_moves.size() == 1) {
-        return matched_moves[0];
+        return move(matched_moves[0]);
     }
     if (matched_moves.size() > 1) {
         throw PGNError{PGNErrorType::AmbiguousMove, m_token.line, san_move.san_string};
@@ -451,18 +452,18 @@ auto PGNParser::find_legal_move(const SANMove &san_move) const -> chess_core::Mo
 
     // Could not match the SAN move against the legal moves, try some modifications...
 
-    const auto matched_without_piece_type = match_san_move_wildcard_piece_type(san_move, legal_moves);
+    const auto matched_without_piece_type = match_san_move_wildcard_piece_type(san_move, full_legal_moves);
     if (matched_without_piece_type.size() == 1) {
         m_warnings.emplace_back(PGNWarningType::MoveMissingPieceType, m_token.line, san_move.san_string);
-        return matched_without_piece_type[0];
+        return move(matched_without_piece_type[0]);
     }
     if (!san_move.capturing) {
         auto try_move = san_move;
         try_move.capturing = true;
-        const auto matched_captures = match_move(try_move, legal_moves);
+        const auto matched_captures = match_move(try_move, full_legal_moves);
         if (matched_captures.size() == 1) {
             m_warnings.emplace_back(PGNWarningType::MoveMissingCapture, m_token.line, san_move.san_string);
-            return matched_captures[0];
+            return move(matched_captures[0]);
         }
     }
 
@@ -552,7 +553,7 @@ auto PGNWriter::write_move(const GameNode &node) -> void {
     }
     const auto position = parent->calculate_position();
     const auto legal_moves = position.all_legal_moves();
-    const auto possible_san_move = generate_san_move(move, legal_moves);
+    const auto possible_san_move = generate_san_move(move, legal_moves, position.board());
     if (possible_san_move.has_value()) {
         if (!node.premove_comment().empty()) {
             m_output.write_comment(node.premove_comment());
