@@ -6,6 +6,7 @@
 #ifndef CHESS_ENGINE_CHESS_ENGINE_H
 #define CHESS_ENGINE_CHESS_ENGINE_H
 
+#include "chess_core/move.h"
 #include "chess_engine/config.h"
 #include "chess_engine/evaluation.h"
 
@@ -26,11 +27,11 @@ public:
 
 class MoveScope {
 public:
-    explicit MoveScope(chess_core::Position &position, const chess_core::Move &move) : m_position{position}, m_move{move} { m_position.make_move(move); }
-    ~MoveScope() { m_position.unmake_move(m_move); }
+    explicit MoveScope(chess_core::Position &position, const chess_core::Move &move) : m_position{position}, m_move_info{m_position.make_move(move)} {}
+    ~MoveScope() { m_position.unmake_move(m_move_info); }
 private:
     chess_core::Position &m_position;
-    const chess_core::Move &m_move;
+    chess_core::PositionMoveInfo m_move_info;
 };
 
 class ChessEngine {
@@ -178,12 +179,12 @@ private:
     bool m_debugging{false};                              ///< Debugging mode.
     std::atomic<bool> m_search_running{false};            ///< If a search is running.
     std::atomic<bool> m_stop_requested{false};            ///< If the search should be stopped.
-    std::thread m_search_thread{};                        ///< Thread for the search.
+    std::thread m_search_thread;                          ///< Thread for the search.
     SearchStats m_search_stats{};                         ///< Statistics of the last search.
     std::mutex m_stats_mutex;                             ///< Mutex protecting access to the search statistics.
     EvaluatedMove m_best_move{};                          ///< The best move found so far.
-    SearchEndedCallback m_search_ended_callback{};        ///< Callback for search end.
-    SearchProgressCalback m_search_progress_callback{};   ///< Callback for search progress.
+    SearchEndedCallback m_search_ended_callback;          ///< Callback for search end.
+    SearchProgressCalback m_search_progress_callback;     ///< Callback for search progress.
     StopParameters m_stopping_params{};                   ///< Parameters for the stopping criteria.
     std::chrono::steady_clock::time_point m_search_start; ///< Start of the search.
 

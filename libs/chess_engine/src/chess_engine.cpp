@@ -166,7 +166,9 @@ auto ChessEngine::moves_to_search(bool search_principal_variation_first) const -
 }
 
 auto ChessEngine::sort_moves(chess_core::MoveList &moves) const -> void {
-    std::ranges::sort(moves, [this](const chess_core::Move &lhs, const chess_core::Move &rhs) -> bool { return m_evaluator.evaluate(lhs) > m_evaluator.evaluate(rhs); });
+    std::ranges::sort(moves, [this](const chess_core::Move &lhs, const chess_core::Move &rhs) -> bool {
+        return m_evaluator.evaluate(lhs, m_position.board()) > m_evaluator.evaluate(rhs, m_position.board());
+    });
 }
 
 auto ChessEngine::search_stats() const -> const SearchStats & {

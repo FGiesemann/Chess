@@ -52,6 +52,9 @@ auto convert_legal_move(const UCIMove &move, const chess_core::Position &positio
         if (move.from.file() != move.to.file() && captured_piece == chess_core::Piece::None) {
             result.set_en_passant_capture();
         }
+        if (std::abs(move.from.rank().rank - move.to.rank().rank) == 2) {
+            return chess_core::Move::pawn_double_step(move.from, move.to);
+        }
     }
     if (move.promotion_piece.has_value()) {
         return chess_core::Move::promotion_move(move.from, move.to, move.promotion_piece.value());
