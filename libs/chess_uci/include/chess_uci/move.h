@@ -28,7 +28,7 @@ struct UCIMove {
     UCIMove(const chess_core::Square &from_sq, const chess_core::Square &to_sq, const std::optional<chess_core::PieceType> &prom_piece = std::nullopt)
         : from{from_sq}, to{to_sq}, promotion_piece{prom_piece} {}
     explicit UCIMove(const chess_core::Move &move)
-        : from{move.from}, to{move.to}, promotion_piece{move.promoted.has_value() ? std::optional<chess_core::PieceType>{move.promoted.value().type()} : std::nullopt} {}
+        : from{move.source()}, to{move.target()}, promotion_piece{move.is_promotion() ? std::optional<chess_core::PieceType>{move.promotion_type()} : std::nullopt} {}
 
     auto operator==(const UCIMove &rhs) const -> bool { return from == rhs.from && to == rhs.to && promotion_piece == rhs.promotion_piece; }
 };
