@@ -139,7 +139,7 @@ his Queen Bishop.} 8...exd5 9. Bd3 Bb7 10. O-O c5 1-0)";
     check_move(game, mainline(2), Move::pawn_double_step(Square::D7, Square::D5));
     check_move(game, mainline(7), Move::general_move(Square::C1, Square::G5));
     check_move(game, mainline(8), Move::general_move(Square::F8, Square::E7));
-    check_move(game, mainline(12), Move::general_move(Square::E8, Square::G8));
+    check_move(game, mainline(12), Move::castling_move(Square::E8, Square::G8));
     check_move(game, mainline(14), Move::general_move(Square::B7, Square::B6));
     check_move(game, mainline(15), Move::general_move(Square::C4, Square::D5, true));
     check_move(game, mainline(16), Move::general_move(Square::E6, Square::D5, true));
@@ -170,7 +170,7 @@ is in his favour (as he can immediately occupy it) - Alekhine} 1-0
     check_move(game, mainline(3), Move::general_move(Square::G1, Square::F3));
     check_move(game, mainline(4), Move::general_move(Square::B8, Square::C6));
     check_move(game, mainline(8), Move::general_move(Square::G8, Square::F6));
-    check_move(game, mainline(9), Move::general_move(Square::E1, Square::G1));
+    check_move(game, mainline(9), Move::castling_move(Square::E1, Square::G1));
     check_move(game, mainline(10), Move::general_move(Square::F8, Square::E7));
     check_move(game, mainline(11), Move::general_move(Square::D1, Square::E2));
 }
