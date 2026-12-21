@@ -192,7 +192,7 @@ inline auto is_moving_same_piece(const Move &move1, const Move &move2) -> bool {
 
 inline auto is_moving_same_piece(const FullMove &move1, const FullMove &move2) -> bool {
     return move1.source == move2.source && move1.target == move2.target && move1.captured_piece == move2.captured_piece && move1.en_passant_capture == move2.en_passant_capture &&
-           move1.is_castling() == move2.is_castling() && (move1.is_castling() && move1.castling_direction() == move2.castling_direction());
+           move1.is_castling() == move2.is_castling() && ((move1.is_castling() && move1.castling_direction() == move2.castling_direction()) || !move1.is_castling());
 }
 
 /**
