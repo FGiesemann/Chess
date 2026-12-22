@@ -59,9 +59,8 @@ auto ChessboardController::on_promotion_piece_selected(chess_core::PieceType typ
         return;
     }
 
-    if (m_promotion_move.promoted.has_value()) {
-        const auto color = m_promotion_move.promoted.value().color();
-        m_promotion_move.promoted = chess_core::Piece{type, color};
+    if (m_promotion_move.is_promotion()) {
+        m_promotion_move = chess_core::Move::promotion_move(m_promotion_move.source(), m_promotion_move.target(), type);
     }
     perform_move(m_promotion_move);
 }
@@ -76,12 +75,12 @@ auto ChessboardController::start_possible_move(chess_core::Square square, chess_
 }
 
 auto ChessboardController::try_move(chess_core::Square square) -> void {
-    const auto iter = std::ranges::find_if(m_legal_moves, [&](const chess_core::Move &move) { return move.to == square; });
+    const auto iter = std::ranges::find_if(m_legal_moves, [&](const chess_core::Move &move) { return move.target() == square; });
     if (iter != m_legal_moves.end()) {
         const auto move = *iter;
-        if (move.is_pawn_promotion()) {
+        if (move.is_promotion()) {
             m_promotion_move = move;
-            m_board_widget->showPromotionSelection(move.piece.color(), move.to);
+            m_board_widget->showPromotionSelection(m_current_position.side_to_move(), move.target());
         } else {
             perform_move(*iter);
         }
@@ -116,10 +115,10 @@ auto ChessboardController::compute_piece_moves(chess_core::Square square) -> voi
     m_legal_moves.clear();
     const auto all_legal_moves = m_current_position.all_legal_moves();
     for (const auto &move : all_legal_moves) {
-        if (move.from == square) {
+        if (move.source() == square) {
             m_legal_moves.push_back(move);
             if (m_mark_target_squares) {
-                m_board_widget->markSquare(move.to);
+                m_board_widget->markSquare(move.target());
             }
         }
     }

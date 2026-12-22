@@ -70,7 +70,7 @@ public:
     /**
      * \brief Construct a new GameNode object
      *
-     * If a prent node is given, the move should also be valid. It is
+     * If a parent node is given, the move should also be valid. It is
      * interpreted as the move that lead from the parent node to this node.
      *
      * \param node_id The id of the game node.

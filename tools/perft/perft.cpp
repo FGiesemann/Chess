@@ -30,9 +30,9 @@ auto perft(chess_core::Position &pos, int depth) -> PerftResult {
 
     std::uint64_t count{0};
     for (const auto &move : moves) {
-        pos.make_move(move);
+        const auto move_info = pos.make_move(move);
         count += perft_count(pos, depth - 1);
-        pos.unmake_move(move);
+        pos.unmake_move(move_info);
     }
     return create_perft_result(count, start_time);
 }
@@ -49,9 +49,9 @@ auto perft_count(chess_core::Position &pos, int depth) -> std::uint64_t {
 
     std::uint64_t count{0};
     for (const auto &move : moves) {
-        pos.make_move(move);
+        const auto move_info = pos.make_move(move);
         count += perft(pos, depth - 1).node_count;
-        pos.unmake_move(move);
+        pos.unmake_move(move_info);
     }
     return count;
 }
@@ -65,9 +65,9 @@ auto divide(chess_core::Position &pos, int depth) -> DivideResult {
     const auto start_time = std::chrono::high_resolution_clock::now();
     const auto moves = pos.all_legal_moves();
     for (const auto &move : moves) {
-        pos.make_move(move);
+        const auto move_info = pos.make_move(move);
         const auto count = perft_count(pos, depth - 1);
-        pos.unmake_move(move);
+        pos.unmake_move(move_info);
         result.table.emplace_back(move, count);
     }
     const auto end_time = std::chrono::high_resolution_clock::now();

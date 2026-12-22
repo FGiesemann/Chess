@@ -191,5 +191,6 @@ Options:
         Perform a perft test suite from the given path. The file must be in the
         EPD format
     -o, --output <path>
-        Write output to specified file and the standard output)";
+        Write output to specified file and the standard output
+)";
 }

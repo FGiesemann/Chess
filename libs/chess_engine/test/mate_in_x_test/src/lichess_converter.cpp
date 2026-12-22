@@ -42,7 +42,7 @@ auto uci_move_to_move(const std::string &uci_str, const chess_core::Position &po
 
 auto convert_to_san_move(const chess_core::Move &move, const chess_core::Position &position) -> std::string {
     const auto legal_moves = position.all_legal_moves();
-    const auto opt_san = chess_game::generate_san_move(move, legal_moves);
+    const auto opt_san = chess_game::generate_san_move(move, legal_moves, position.board());
     if (opt_san.has_value()) {
         return opt_san.value().san_string;
     }
@@ -52,7 +52,7 @@ auto convert_to_san_move(const chess_core::Move &move, const chess_core::Positio
 auto convert_to_san_moves(const chess_core::MoveList &moves, chess_core::Position position, chess_core::EpdRecord::move_list &list) -> void {
     for (const auto &move : moves) {
         const auto legal_moves = position.all_legal_moves();
-        const auto opt_san = chess_game::generate_san_move(move, legal_moves);
+        const auto opt_san = chess_game::generate_san_move(move, legal_moves, position.board());
         if (opt_san.has_value()) {
             list.push_back(opt_san.value().san_string);
             position.make_move(move);

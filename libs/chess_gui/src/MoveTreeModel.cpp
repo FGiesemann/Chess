@@ -425,7 +425,7 @@ auto MoveTreeModel::move_text(const chess_game::Cursor &cursor) -> QString {
     const auto parent_position = parent->position();
     const auto all_moves = parent_position.all_legal_moves();
     const auto &move = cursor.move();
-    const auto opt_san = chess_game::generate_san_move(move, all_moves);
+    const auto opt_san = chess_game::generate_san_move(move, all_moves, cursor.position().board());
     if (opt_san.has_value()) {
         return QString::fromStdString(opt_san.value().san_string) + check_marker;
     }
