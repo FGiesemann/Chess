@@ -274,22 +274,13 @@ public:
     auto move() const -> const chess_core::Move & { return m_node.lock()->move(); }
 
     /**
-     * \brief The player that is to move in this position.
-     *
-     * Returns the color of the player to move next from the position referenced
-     * by this cursor.
-     * \return Color of the player to move next.
-     */
-    auto side_to_move() const -> chess_core::Color { return other_color(move().piece.color); }
-
-    /**
      * \brief The player that created this position.
      *
      * Returns the color of the player whose move lead to the position
      * referenced by this cursor.
      * \return Color of the player that created this position.
      */
-    auto player_color() const -> chess_core::Color { return move().piece.color(); }
+    auto player_color() const -> chess_core::Color { return other_color(position().side_to_move()); }
 
     /**
      * \brief Equality comparison of cursors.

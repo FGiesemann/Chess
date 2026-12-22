@@ -72,7 +72,7 @@ auto MultiSolutionFinder::search_info(const chess_uci::search_info &info) -> voi
                 return;
             }
             const auto all_moves = m_current_record->position.all_legal_moves();
-            const auto san_move = chess_game::generate_san_move(move.value(), all_moves);
+            const auto san_move = chess_game::generate_san_move(move.value(), all_moves, m_current_record->position.board());
             if (san_move.has_value()) {
                 const auto san_str = to_string(san_move.value());
                 if (std::ranges::find(m_current_record->bm, san_str) == m_current_record->bm.end()) {

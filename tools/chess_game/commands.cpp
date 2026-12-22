@@ -39,7 +39,8 @@ auto apply_san_move(const std::string &san_str, Context &context) -> bool {
     }
     const auto &san_move = *opt_san_move;
     const auto legal_moves = position.all_legal_moves();
-    const auto matched_moves = chess_game::match_move(san_move, legal_moves);
+    const auto full_legal_moves = full_move_list(legal_moves, position.board());
+    const auto matched_moves = chess_game::match_move(san_move, full_legal_moves);
 
     if (matched_moves.empty()) {
         std::cout << "The move is not allowed in this position!\n";
@@ -48,11 +49,11 @@ auto apply_san_move(const std::string &san_str, Context &context) -> bool {
     if (matched_moves.size() > 1) {
         std::cout << "The SAN move is ambiguous!\nPossible moves are:\n";
         for (const auto &move : matched_moves) {
-            std::cout << "  " << move << '\n';
+            std::cout << "  " << chess_core::move(move) << '\n';
         }
         return false;
     }
-    context.mainline = context.mainline.play_move(matched_moves[0]);
+    context.mainline = context.mainline.play_move(move(matched_moves[0]));
     return true;
 }
 
@@ -64,17 +65,18 @@ auto test_san_move(const std::string &san_str, Context &context) -> void {
     }
     const auto &san_move = *opt_san_move;
     const auto legal_moves = position.all_legal_moves();
-    const auto matched_moves = chess_game::match_move(san_move, legal_moves);
+    const auto full_legal_moves = full_move_list(legal_moves, position.board());
+    const auto matched_moves = chess_game::match_move(san_move, full_legal_moves);
 
     if (matched_moves.empty()) {
         std::cout << "The move is not allowed in this position!\n";
     } else if (matched_moves.size() > 1) {
         std::cout << "The SAN move is ambiguous!\nPossible moves are:\n";
         for (const auto &move : matched_moves) {
-            std::cout << "  " << move << '\n';
+            std::cout << "  " << chess_core::move(move) << '\n';
         }
     } else {
-        std::cout << "SAN move is legal: " << matched_moves[0] << '\n';
+        std::cout << "SAN move is legal: " << move(matched_moves[0]) << '\n';
     }
 }
 

@@ -7,7 +7,9 @@
 #include "chess_core/move.h"
 #include "chess_core/bitboard.h"
 
+#include <ranges>
 #include <sstream>
+
 
 namespace chess_core {
 
@@ -46,6 +48,11 @@ auto to_string(const Move &move, const Bitboard &board) -> std::string {
         sstr << " ep";
     }
     return sstr.str();
+}
+
+auto to_string(const MoveList &moves) -> std::string {
+    return std::views::transform(moves, [](const Move &move) -> std::string { return to_string(move); }) | std::views::join_with(std::string(", ")) |
+           std::ranges::to<std::string>();
 }
 
 auto PromotionMoveCompare::operator()(const Move &move1, const Move &move2) const -> bool {
