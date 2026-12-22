@@ -25,11 +25,12 @@ auto convert_from_san(const std::string &san, const chess_core::Position &positi
         throw std::runtime_error{"Failed to parse SAN"};
     }
     const auto legal_moves = position.all_legal_moves();
-    const auto matched_moves = chess_game::match_move(opt_san_move.value(), legal_moves);
+    const auto full_legal_moves = full_move_list(legal_moves, position.board());
+    const auto matched_moves = chess_game::match_move(opt_san_move.value(), full_legal_moves);
     if (matched_moves.size() != 1) {
         throw std::runtime_error{"Failed to find move"};
     }
-    return matched_moves.front();
+    return move(matched_moves.front());
 }
 
 } // namespace
