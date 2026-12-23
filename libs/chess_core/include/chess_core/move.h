@@ -172,6 +172,8 @@ struct FullMove {
     }
 };
 
+auto to_string(const FullMove &move) -> std::string;
+
 /**
  * \brief Partial comparison of two moves.
  *

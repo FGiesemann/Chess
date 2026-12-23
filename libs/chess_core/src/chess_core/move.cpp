@@ -10,7 +10,6 @@
 #include <ranges>
 #include <sstream>
 
-
 namespace chess_core {
 
 auto to_string(const Move &move) -> std::string {
@@ -45,6 +44,27 @@ auto to_string(const Move &move, const Bitboard &board) -> std::string {
         sstr << "=" << piece_type_char(move.promotion_type());
     }
     if (move.is_en_passant_capture()) {
+        sstr << " ep";
+    }
+    return sstr.str();
+}
+
+auto to_string(const FullMove &move) -> std::string {
+    std::stringstream sstr;
+    if (move.moving_piece.type() != PieceType::Pawn) {
+        sstr << move.moving_piece.piece_char_colorless();
+    }
+    sstr << move.source.file().name() << move.source.rank().rank + 1;
+    if (move.is_capture()) {
+        sstr << 'x' << move.captured_piece.piece_char_colorless();
+    } else {
+        sstr << '-';
+    }
+    sstr << move.target.file().name() << move.target.rank().rank + 1;
+    if (move.is_promotion()) {
+        sstr << "=" << piece_type_char(move.promoted_piece.type());
+    }
+    if (move.en_passant_capture) {
         sstr << " ep";
     }
     return sstr.str();
@@ -89,7 +109,7 @@ auto move(const FullMove &full_move) -> Move {
         return Move::castling_move(full_move.source, full_move.target);
     }
     if (full_move.is_promotion()) {
-        return Move::promotion_move(full_move.source, full_move.target, full_move.promoted_piece.type());
+        return Move::promotion_move(full_move.source, full_move.target, full_move.promoted_piece.type(), full_move.is_capture());
     }
     if (full_move.is_pawn_double_step()) {
         return Move::pawn_double_step(full_move.source, full_move.target);
