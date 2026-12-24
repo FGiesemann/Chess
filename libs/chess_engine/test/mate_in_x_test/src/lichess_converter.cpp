@@ -172,7 +172,8 @@ auto LichessConverter::print_puzzle_distrib() -> void {
 }
 
 auto LichessConverter::sort_puzzles() -> void {
-    std::ranges::sort(m_puzzles, [](const chess_core::EpdRecord &a, const chess_core::EpdRecord &b) { return a.pv.size() < b.pv.size(); });
+    std::ranges::sort(m_puzzles, [](const chess_core::EpdRecord &a, const chess_core::EpdRecord &b) { return a.id.value_or("") < b.id.value_or(""); });
+    std::ranges::stable_sort(m_puzzles, [](const chess_core::EpdRecord &a, const chess_core::EpdRecord &b) { return a.pv.size() < b.pv.size(); });
 }
 
 auto LichessConverter::write_puzzles() -> void {
