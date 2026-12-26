@@ -26,6 +26,7 @@ auto ChessEngine::search(const StopParameters &stop_params) -> EvaluatedMove {
         log_search_stream() << "  fen = " << fen;
         log_search_stream() << "  stopping criteria: " << to_string(stop_params);
     }
+    m_search_stats = SearchStats{};
     m_search_start = std::chrono::steady_clock::now();
     m_stopping_params = stop_params;
     // If iterative_deepening is not used, the max_search_depth should be set!
@@ -155,10 +156,10 @@ auto ChessEngine::moves_to_search(bool search_principal_variation_first) const -
     if (m_config.minimax_config.use_move_ordering) {
         sort_moves(moves);
         if (search_principal_variation_first) {
-            auto it = std::find(moves.begin(), moves.end(), m_best_move.move);
-            if (it != moves.end()) {
+            auto prev_best_move = std::ranges::find(moves, m_best_move.move);
+            if (prev_best_move != moves.end()) {
                 log_search("Move ordering: moving best move of previous iteration to front");
-                std::rotate(moves.begin(), it, it + 1);
+                std::rotate(moves.begin(), prev_best_move, prev_best_move + 1);
             }
         }
     }
@@ -220,7 +221,7 @@ auto ChessEngine::check_stop() const -> void {
         log_search("STOPPING. Stop requested");
         throw SearchAborted("user request");
     }
-    if (m_stopping_params.max_search_depth > Depth::Zero && m_search_stats.depth > m_stopping_params.max_search_depth) {
+    if (m_stopping_params.max_search_depth > Depth::Zero && m_search_stats.depth >= m_stopping_params.max_search_depth) {
         log_search("STOPPING. Max search depth reached");
         throw SearchAborted("max search depth reached");
     }
