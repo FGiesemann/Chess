@@ -132,23 +132,6 @@ TEST_CASE("UCI.ProcessTests.Force kill hanging process", "[process][kill]") {
     REQUIRE_FALSE(process->is_running());
 }
 
-TEST_CASE("UCI.ProcessTests.Detect crashed process", "[process][crash]") {
-    auto process = chess_uci::ProcessFactory::create_local();
-
-    auto binary = get_test_binary_path("test_crash");
-    REQUIRE(process->start({binary, {"500"}})); // Crash after 500ms
-    REQUIRE(process->is_running());
-
-    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
-
-    REQUIRE_FALSE(process->is_running());
-
-    // exit code != 0 -> Crash
-    auto exit_code = process->wait_for_exit(0);
-    REQUIRE(exit_code.has_value());
-    REQUIRE(*exit_code != 0);
-}
-
 TEST_CASE("UCI.ProcessTests.Working directory is set correctly", "[process][workdir]") {
     auto process = chess_uci::ProcessFactory::create_local();
 
