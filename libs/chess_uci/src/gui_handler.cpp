@@ -120,7 +120,8 @@ auto UCIGuiHandler::handle_id_message(const TokenList &tokens) const -> void {
         if (tokens[1] == "name") {
             call(m_id_name_callback, tokens[2]);
             return;
-        } else if (tokens[1] == "author") {
+        }
+        if (tokens[1] == "author") {
             call(m_id_author_callback, tokens[2]);
             return;
         }
