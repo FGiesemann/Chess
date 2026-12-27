@@ -3,6 +3,8 @@
  * Chess playing engine                                                       *
  * ************************************************************************** */
 
+#include <algorithm>
+
 #include "chess_engine/chess_engine.h"
 #include "chess_engine/logger.h"
 
