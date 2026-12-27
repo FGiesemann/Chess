@@ -93,7 +93,7 @@ auto LichessConverter::open_input(const fs::path &input) -> void {
 auto LichessConverter::check_header_fields() -> void {
     std::string line{};
     std::getline(m_input_file, line);
-    if (line != ExpectedCSVHeader) {
+    if (!line.starts_with(ExpectedCSVHeader)) {
         throw Error{"File does not start with expected header"};
     }
 }
