@@ -11,7 +11,6 @@
 
 #include <condition_variable>
 #include <mutex>
-#include <string>
 
 namespace chess_engine::mate_in_x {
 
