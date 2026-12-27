@@ -94,7 +94,7 @@ auto MateInXTest::perform_test(const chess_core::EpdRecord &test) -> MateInXResu
     chess_engine::ChessEngine engine{};
     engine.set_config(m_base_config);
     engine.set_position(test.position);
-    chess_engine::StopParameters stop_params{.max_search_depth = chess_engine::Depth{test_result.expected_depth + chess_engine::Depth::Step}};
+    chess_engine::StopParameters stop_params{.max_search_depth = chess_engine::Depth{test_result.expected_depth}};
     const auto result = engine.search(stop_params);
     test_result.search_stats = engine.search_stats();
     test_result.found_move = result.move;
@@ -109,7 +109,7 @@ auto MateInXTest::log_result(const MateInXResult &result) -> void {
     ++m_tests_performed;
     std::stringstream log_message;
     log_message << "Test " << std::setw(m_places) << m_tests_performed << " (" << std::fixed << std::setw(6) << std::setprecision(2)
-                << (m_tests_performed / static_cast<double>(m_tests.size()) * 100.0F) << " %) [" << result.test_id << "]: ";
+                << (m_tests_performed / static_cast<double>(m_tests.size()) * 100.0) << " %) [" << result.test_id << "]: ";
     if (!result.found_mate) {
         log_message << "NO MATE\n";
     } else {
