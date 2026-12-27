@@ -44,6 +44,11 @@ auto convert_legal_move(const UCIMove &move, const chess_core::Position &positio
     }
     result.set_source(move.from);
     result.set_target(move.to);
+    if (piece.type() == chess_core::PieceType::King) {
+        if (move.from.rank() == move.to.rank() && std::abs(move.from.file().file - move.to.file().file) == 2) {
+            return chess_core::Move::castling_move(move.from, move.to);
+        }
+    }
     const auto captured_piece = board.get_piece(move.to);
     if (captured_piece != chess_core::Piece::None) {
         result.set_capture();
@@ -57,7 +62,7 @@ auto convert_legal_move(const UCIMove &move, const chess_core::Position &positio
         }
     }
     if (move.promotion_piece.has_value()) {
-        return chess_core::Move::promotion_move(move.from, move.to, move.promotion_piece.value());
+        return chess_core::Move::promotion_move(move.from, move.to, move.promotion_piece.value(), captured_piece != chess_core::Piece::None);
     }
     return result;
 }

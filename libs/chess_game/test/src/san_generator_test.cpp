@@ -28,7 +28,7 @@ auto check_san_move(const Move &move, const SANMove &san_move, const MoveList &m
 
 } // namespace
 
-TEST_CASE("Game.SAN.Generator.Simple Pawn Moves", "[san]") {
+TEST_CASE("Game.SAN.Generator.Pawn Moves.Simple", "[san]") {
     const Position position{FenString{"r1q1krn1/1p4b1/2pn1p2/pP2p1p1/1N1pPP2/2Q2N2/1pP2PPP/5RK1 w - - 0 1"}};
     const auto moves = position.all_legal_moves();
 
@@ -42,7 +42,7 @@ TEST_CASE("Game.SAN.Generator.Simple Pawn Moves", "[san]") {
     );
 }
 
-TEST_CASE("Game.SAN.Generator.Pawn Moves", "[san]") {
+TEST_CASE("Game.SAN.Generator.Pawn Moves.General", "[san]") {
     const Position position{FenString{"r1q1krn1/1p4b1/2pn1p2/pP2p1p1/1N1pPP2/2Q2N2/1pP2PPP/5RK1 b - e3 0 1"}};
     const auto moves = position.all_legal_moves();
 
@@ -61,6 +61,16 @@ TEST_CASE("Game.SAN.Generator.Pawn Moves", "[san]") {
     check_san_move(
         Move::general_move(Square::D4, Square::E3, true, true), SANMove{.san_string{"dxe3"}, .moving_piece = Piece::BlackPawn, .target_square = Square::E3, .capturing = true},
         moves, position.board()
+    );
+}
+
+TEST_CASE("Game.SAN.Generator.Pawn Moves.Promotion with Capture", "[san]") {
+    const Position position{FenString{"4rk1r/pppP1pp1/3p2n1/q6p/3N3P/2N5/PPP3P1/1K2R2R w - - 0 1"}};
+    const auto moves = position.all_legal_moves();
+
+    check_san_move(
+        Move::promotion_move(Square::D7, Square::E8, PieceType::Queen, true),
+        SANMove{.san_string{"dxe8=Q"}, .moving_piece = Piece::WhitePawn, .target_square = Square::E8, .capturing = true, .promotion = Piece::WhiteQueen}, moves, position.board()
     );
 }
 
@@ -116,6 +126,16 @@ TEST_CASE("Game.SAN.Generator.Castling Moves", "[san]") {
     );
     check_san_move(
         Move::castling_move(Square::E8, Square::G8), SANMove{.san_string{"O-O"}, .moving_piece = Piece::BlackKing, .target_square = Square::G8}, black_moves, position_b.board()
+    );
+}
+
+TEST_CASE("Game.SAN.Generator.Castling from Position", "[san]") {
+    const auto position = Position{FenString{"rnb1k2r/ppp3pp/3p4/4q3/7P/2N2K2/PPP1P1P1/R2Q1BNR b kq - 0 1"}};
+    const auto all_moves = position.all_legal_moves();
+
+    check_san_move(
+        Move::castling_move(Square::E8, Square::G8, CastlingDirection::KingsideCastling),
+        SANMove{.san_string{"O-O"}, .moving_piece = Piece::BlackKing, .target_square = Square::G8}, all_moves, position.board()
     );
 }
 

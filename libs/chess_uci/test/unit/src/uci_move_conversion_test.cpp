@@ -46,3 +46,9 @@ TEST_CASE("UCI.Move.Conversion.Unchecked", "[move_conversion]") {
     check_unchecked_conversion(UCIMove{Square::G2, Square::G1, PieceType::Queen}, position);
     check_unchecked_conversion(UCIMove{Square::C4, Square::B3}, position);
 }
+
+TEST_CASE("UCI.Move.Conversion.Unchecked.Castling", "[move_conversion]") {
+    const auto position = Position{FenString{"rnb1k2r/ppp3pp/3p4/4q3/7P/2N2K2/PPP1P1P1/R2Q1BNR b kq - 0 1"}};
+
+    check_unchecked_conversion(UCIMove{Square::E8, Square::G8}, position);
+}
