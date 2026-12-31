@@ -53,7 +53,14 @@ function(add_optimization_settings TARGET_NAME)
     elseif(CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
         target_compile_options(${TARGET_NAME} PRIVATE 
             $<$<OR:$<CXX_COMPILER_ID:GNU>,$<CXX_COMPILER_ID:Clang>>:-O3;-g;-fno-omit-frame-pointer>
+            $<$<AND:$<CXX_COMPILER_ID:GNU>,$<BOOL:${ENABLE_LTO}>>:-flto=auto>
+            $<$<AND:$<CXX_COMPILER_ID:Clang>,$<BOOL:${ENABLE_LTO}>>:-flto=thin>
             $<$<CXX_COMPILER_ID:MSVC>:/O2;/Oi;/Ot;/Gt>
+        )
+        target_link_options(${TARGET_NAME} PRIVATE
+            $<$<AND:$<CXX_COMPILER_ID:GNU>,$<BOOL:${ENABLE_LTO}>>:-flto=auto>
+            $<$<AND:$<CXX_COMPILER_ID:Clang>,$<BOOL:${ENABLE_LTO}>>:-flto=thin>
+            $<$<AND:$<CXX_COMPILER_ID:Clang>,$<BOOL:${ENABLE_LTO}>>:-fuse-ld=lld>
         )
     endif()
 endfunction()
