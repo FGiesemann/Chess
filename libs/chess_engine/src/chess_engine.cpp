@@ -8,12 +8,11 @@
 #include "chess_engine/chess_engine.h"
 #include "chess_engine/logger.h"
 
+using namespace std::string_literals;
+
 static constexpr bool LoggingEnabled = false;
 
 namespace chess_engine {
-
-const char ChessEngine::identifier[] = "Maat v0.1";
-const char ChessEngine::author[] = "Florian Giesemann";
 
 namespace {
 

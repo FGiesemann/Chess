@@ -28,6 +28,11 @@ class MoveScope {
 public:
     explicit MoveScope(chess_core::Position &position, const chess_core::Move &move) : m_position{position}, m_move_info{m_position.make_move(move)} {}
     ~MoveScope() { m_position.unmake_move(m_move_info); }
+
+    MoveScope(const MoveScope &) = delete;
+    auto operator=(const MoveScope &) -> MoveScope & = delete;
+    MoveScope(MoveScope &&) = delete;
+    auto operator=(MoveScope &&) -> MoveScope & = delete;
 private:
     chess_core::Position &m_position;
     chess_core::PositionMoveInfo m_move_info;
@@ -35,8 +40,8 @@ private:
 
 class ChessEngine {
 public:
-    static const char identifier[]; ///< Name an version of the engine.
-    static const char author[];     ///< Author of the engine.
+    static constexpr std::string_view identifier{"Maat v0.1"};     ///< Name an version of the engine.
+    static constexpr std::string_view author{"Florian Giesemann"}; ///< Author of the engine.
 
     ChessEngine() = default;
     explicit ChessEngine(const Config &config);

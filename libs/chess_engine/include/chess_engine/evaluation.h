@@ -17,12 +17,13 @@ namespace chess_engine {
 class Evaluator {
 public:
     Evaluator() = default;
-    explicit Evaluator(EvaluatorConfig config) : m_config{std::move(config)} {}
+    explicit Evaluator(EvaluatorConfig config) : m_config{config} {}
 
     /**
      * \brief Evaluate a position.
      *
      * Evaluates a given position from the perspective of the given player.
+     * WARNING: This function does not detect mates!
      * \param position The position to evaluate.
      * \param color The player whose perspective is used for evaluation.
      * \return The position's score.

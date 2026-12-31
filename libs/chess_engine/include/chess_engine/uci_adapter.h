@@ -70,7 +70,7 @@ public:
 
     auto uci_callback() -> void {
         log_uci_out("sending UCI identification");
-        m_handler.send_id({.name = ChessEngine::identifier, .author = ChessEngine::author});
+        m_handler.send_id({.name = std::string{ChessEngine::identifier}, .author = std::string{ChessEngine::author}});
         log_uci_out("sending uciok");
         m_handler.send_uciok();
     }
