@@ -130,6 +130,7 @@ auto ChessEngine::search_position(Depth depth) -> EvaluatedMove {
 }
 
 auto ChessEngine::search_position(Depth depth, Bounds bounds) -> Score {
+    m_search_stats.nodes += 1;
     if ((depth == Depth::Zero)) {
         const auto eval = m_evaluator.evaluate(m_position, m_position.side_to_move());
         if constexpr (LoggingEnabled) {
@@ -140,12 +141,16 @@ auto ChessEngine::search_position(Depth depth, Bounds bounds) -> Score {
 
     const auto moves = moves_to_search();
     if (moves.empty()) {
-        const auto eval = m_evaluator.evaluate(m_position, m_position.side_to_move());
-        if constexpr (LoggingEnabled) {
-            log_search_stream() << "No moves to search. Position evaluation: " << eval;
+        if (m_position.is_king_in_check(m_position.side_to_move())) {
+            if constexpr (LoggingEnabled) {
+                log_search_stream() << "Mate detected.";
+            }
+            return -Score::Mate;
         }
-        m_search_stats.nodes += 1;
-        return eval;
+        if constexpr (LoggingEnabled) {
+            log_search_stream() << "Stalemate detected.";
+        }
+        return Score{0};
     }
 
     if constexpr (LoggingEnabled) {
@@ -188,7 +193,6 @@ auto ChessEngine::search_position(Depth depth, Bounds bounds) -> Score {
             break;
         }
     }
-    m_search_stats.nodes += 1;
     return best_value;
 }
 

@@ -4,6 +4,7 @@
  * ************************************************************************** */
 
 #include "mate_in_x.h"
+#include "chess_engine/types.h"
 
 #include <chess_engine/chess_engine.h>
 #include <chess_game/san.h>
@@ -94,7 +95,7 @@ auto MateInXTest::perform_test(const chess_core::EpdRecord &test) -> MateInXResu
     chess_engine::ChessEngine engine{};
     engine.set_config(m_base_config);
     engine.set_position(test.position);
-    chess_engine::StopParameters stop_params{.max_search_depth = chess_engine::Depth{test_result.expected_depth}};
+    chess_engine::StopParameters stop_params{.max_search_depth = chess_engine::Depth{test_result.expected_depth} + chess_engine::Depth::Step};
     const auto result = engine.search(stop_params);
     test_result.search_stats = engine.search_stats();
     test_result.found_move = result.move;
@@ -126,7 +127,7 @@ auto MateInXTest::log_result(const MateInXResult &result) -> void {
         }
     }
     log_message << " (" << result.search_stats.nodes << " nodes, " << result.search_stats.cutoffs << " cutoffs, " << result.search_stats.elapsed_time.count() << " ms, "
-                << result.search_stats.calculate_nps().value_or(0) << " nps)\n";
+                << result.search_stats.calculate_nps().value_or(1) << " nps)\n";
     write_log(log_message.str());
 }
 

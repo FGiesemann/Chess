@@ -9,9 +9,6 @@
 namespace chess_engine {
 
 auto Evaluator::evaluate(const chess_core::Position &position, chess_core::Color color) const -> Score {
-    if (is_mate(position)) {
-        return color == position.side_to_move() ? -Score::Mate : Score::Mate;
-    }
     Score score{0};
     if (m_config.use_material_balance) {
         score += countup_material(position, color) - countup_material(position, chess_core::other_color(color));
