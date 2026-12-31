@@ -13,7 +13,6 @@
 #include <chess_core/position.h>
 
 #include <atomic>
-#include <exception>
 #include <filesystem>
 #include <mutex>
 #include <thread>
@@ -172,6 +171,13 @@ public:
      * \param filename The config file.
      */
     auto load_config(const std::filesystem::path &filename) -> void;
+
+    struct ScoredMove {
+        chess_core::Move move;
+        Score score;
+    };
+
+    using ScoredMoveList = std::vector<ScoredMove>;
 private:
     Config m_config{};                                    ///< The engine configuration (search, evaluation, ...)
     Evaluator m_evaluator{m_config.evaluator_config};     ///< Evaluation of positions.
@@ -202,7 +208,7 @@ private:
 
     auto search_position(Depth depth) -> EvaluatedMove;
     auto search_position(Depth depth, Bounds bounds) -> Score;
-    auto moves_to_search(bool search_principal_variation_first = false) const -> chess_core::MoveList;
+    auto moves_to_search(bool search_principal_variation_first = false) const -> ScoredMoveList;
 
     auto sort_moves(chess_core::MoveList &moves) const -> void;
 };

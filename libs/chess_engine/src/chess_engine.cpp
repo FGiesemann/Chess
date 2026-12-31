@@ -15,6 +15,24 @@ namespace chess_engine {
 const char ChessEngine::identifier[] = "Maat v0.1";
 const char ChessEngine::author[] = "Florian Giesemann";
 
+namespace {
+
+auto pick_next_best(ChessEngine::ScoredMoveList &moves, std::size_t start_index) -> ChessEngine::ScoredMove & {
+    const auto begin = moves.begin() + static_cast<std::ptrdiff_t>(start_index);
+    auto best = begin;
+    for (auto it = std::next(begin); it != moves.end(); ++it) {
+        if (it->score > best->score) {
+            best = it;
+        }
+    }
+    if (best != begin) {
+        std::iter_swap(begin, best);
+    }
+    return *begin;
+}
+
+} // namespace
+
 ChessEngine::ChessEngine(const Config &config) : m_config{config}, m_evaluator{config.evaluator_config} {}
 
 ChessEngine::~ChessEngine() {
@@ -85,21 +103,22 @@ auto ChessEngine::search(const StopParameters &stop_params) -> EvaluatedMove {
 auto ChessEngine::search_position(Depth depth) -> EvaluatedMove {
     EvaluatedMove best_move{.move = {}, .score = Score::NegInfinity};
     Bounds bounds{};
-    const auto moves = moves_to_search(m_config.search_config.search_pv_first && depth > Depth::Step);
+    auto moves = moves_to_search(m_config.search_config.search_pv_first && depth > Depth::Step);
     if constexpr (LoggingEnabled) {
-        log_search_stream() << "Searching " << moves.size() << " moves for " << to_string(m_position.side_to_move()) << ": " << to_string(moves);
+        log_search_stream() << "Searching " << moves.size() << " moves for " << to_string(m_position.side_to_move());
     }
-    for (const auto &move : moves) {
+    for (std::size_t move_index = 0; move_index < moves.size(); ++move_index) {
+        const auto &move = (m_config.minimax_config.use_move_ordering && move_index > 0) ? pick_next_best(moves, move_index) : moves[move_index];
         {
             if constexpr (LoggingEnabled) {
-                log_search_stream() << "Checking move " << to_string(move) << " for " << to_string(m_position.side_to_move()) << " at depth " << depth;
+                log_search_stream() << "Checking move " << to_string(move.move) << " for " << to_string(m_position.side_to_move()) << " at depth " << depth;
                 log_indent();
             }
-            MoveScope scope{m_position, move};
+            MoveScope scope{m_position, move.move};
             auto value = -search_position(depth - Depth::Step, bounds.swap());
             if constexpr (LoggingEnabled) {
                 log_unindent();
-                log_search_stream() << "Move " << to_string(move) << " for " << to_string(m_position.side_to_move()) << " evaluated to " << value;
+                log_search_stream() << "Move " << to_string(move.move) << " for " << to_string(m_position.side_to_move()) << " evaluated to " << value;
             }
             if (is_winning_score(value)) {
                 value = value - Depth::Step;
@@ -108,10 +127,10 @@ auto ChessEngine::search_position(Depth depth) -> EvaluatedMove {
             }
             if (value > best_move.score) {
                 if constexpr (LoggingEnabled) {
-                    log_search_stream() << "Found new best move for " << to_string(m_position.side_to_move()) << ": " << to_string(move) << " (" << value << ") replacing "
+                    log_search_stream() << "Found new best move for " << to_string(m_position.side_to_move()) << ": " << to_string(move.move) << " (" << value << ") replacing "
                                         << to_string(best_move.move) << " (" << best_move.score << ")";
                 }
-                best_move = {.move = move, .score = value};
+                best_move = {.move = move.move, .score = value};
             }
         }
         bounds.alpha = std::max(bounds.alpha, best_move.score);
@@ -139,7 +158,7 @@ auto ChessEngine::search_position(Depth depth, Bounds bounds) -> Score {
         return eval;
     }
 
-    const auto moves = moves_to_search();
+    auto moves = moves_to_search();
     if (moves.empty()) {
         if (m_position.is_king_in_check(m_position.side_to_move())) {
             if constexpr (LoggingEnabled) {
@@ -154,23 +173,24 @@ auto ChessEngine::search_position(Depth depth, Bounds bounds) -> Score {
     }
 
     if constexpr (LoggingEnabled) {
-        log_search_stream() << "Searching " << moves.size() << " moves for " << to_string(m_position.side_to_move()) << ": " << to_string(moves);
+        log_search_stream() << "Searching " << moves.size() << " moves for " << to_string(m_position.side_to_move());
         log_search_stream() << "Alpha = " << bounds.alpha << " Beta = " << bounds.beta;
     }
 
     auto best_value = Score::NegInfinity;
-    for (const auto &move : moves) {
+    for (std::size_t move_index = 0; move_index < moves.size(); ++move_index) {
+        const auto &move = (m_config.minimax_config.use_move_ordering && move_index > 0) ? pick_next_best(moves, move_index) : moves[move_index];
         check_stop();
         {
             if constexpr (LoggingEnabled) {
-                log_search_stream() << "Checking move " << to_string(move) << " for " << to_string(m_position.side_to_move()) << " at depth " << depth;
+                log_search_stream() << "Checking move " << to_string(move.move) << " for " << to_string(m_position.side_to_move()) << " at depth " << depth;
                 log_indent();
             }
-            MoveScope scope{m_position, move};
+            MoveScope scope{m_position, move.move};
             auto value = -search_position(depth - Depth::Step, bounds.swap());
             if constexpr (LoggingEnabled) {
                 log_unindent();
-                log_search_stream() << "Move " << to_string(move) << " for " << to_string(m_position.side_to_move()) << " evaluated to " << value;
+                log_search_stream() << "Move " << to_string(move.move) << " for " << to_string(m_position.side_to_move()) << " evaluated to " << value;
             }
             if (is_winning_score(value)) {
                 value = value - Depth::Step;
@@ -196,21 +216,28 @@ auto ChessEngine::search_position(Depth depth, Bounds bounds) -> Score {
     return best_value;
 }
 
-auto ChessEngine::moves_to_search(bool search_principal_variation_first) const -> chess_core::MoveList {
+auto ChessEngine::moves_to_search(bool search_principal_variation_first) const -> ScoredMoveList {
     auto moves = m_position.all_legal_moves();
+    ScoredMoveList scored_moves;
+    scored_moves.reserve(moves.size());
     if (m_config.minimax_config.use_move_ordering) {
-        sort_moves(moves);
+        std::ranges::transform(moves, std::back_inserter(scored_moves), [this](const chess_core::Move &move) {
+            return ScoredMove{.move = move, .score = m_evaluator.evaluate(move, m_position.board())};
+        });
+
         if (search_principal_variation_first) {
-            auto prev_best_move = std::ranges::find(moves, m_best_move.move);
-            if (prev_best_move != moves.end()) {
+            auto prev_best_move = std::ranges::find(scored_moves, m_best_move.move, [](const ScoredMove &move) { return move.move; });
+            if (prev_best_move != scored_moves.end()) {
                 if constexpr (LoggingEnabled) {
                     log_search("Move ordering: moving best move of previous iteration to front");
                 }
-                std::rotate(moves.begin(), prev_best_move, prev_best_move + 1);
+                std::rotate(scored_moves.begin(), prev_best_move, prev_best_move + 1);
             }
         }
+    } else {
+        std::ranges::transform(moves, std::back_inserter(scored_moves), [](const chess_core::Move &move) { return ScoredMove{.move = move, .score = Score{}}; });
     }
-    return moves;
+    return scored_moves;
 }
 
 auto ChessEngine::sort_moves(chess_core::MoveList &moves) const -> void {
