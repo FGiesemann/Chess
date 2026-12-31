@@ -78,5 +78,21 @@
                 "mnps": 13.236
             }
         }
+    ],
+    "02555f3aec437d095255ac1b6f6663c94dc71270": [
+        {
+            "benchmark": "perft-10",
+            "build_config": "gcc-16-release",
+            "results": {
+                "mnps": 12.78
+            }
+        },
+        {
+            "benchmark": "perft-10",
+            "build_config": "clang-22-release",
+            "results": {
+                "mnps": 13.319
+            }
+        }
     ]
 }
